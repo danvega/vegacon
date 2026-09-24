@@ -4,7 +4,7 @@
     {
       "name": "vegacon",
       "runtimeExecutable": "bash",
-      "runtimeArgs": ["-c", "JAVA_HOME=$(/usr/libexec/java_home -v 27) ./mvnw -q spring-boot:run -Dspring-boot.run.arguments=--server.port=8090"],
+      "runtimeArgs": ["-c", "export JAVA_HOME=$(/usr/libexec/java_home -v 27) && ./mvnw -q process-classes dependency:build-classpath -Dmdep.outputFile=target/run-classpath.txt && $JAVA_HOME/bin/java -cp target/classes:$(cat target/run-classpath.txt) dev.danvega.vegacon.VegaconApplication --server.port=8090 --spring.web.resources.static-locations=file:src/main/resources/static/"],
       "port": 8090
     }
   ]

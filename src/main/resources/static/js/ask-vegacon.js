@@ -11,6 +11,7 @@
   const form = root.querySelector('.ask-form');
   const input = form.querySelector('input');
   const send = form.querySelector('button');
+  const size = root.querySelector('.ask-size');
   const csrf = {
     header: document.querySelector('meta[name=_csrf_header]')?.content,
     token: document.querySelector('meta[name=_csrf]')?.content,
@@ -80,6 +81,17 @@
 
   let busy = false;
 
+  // The expand button: a bigger panel for longer answers. Remembered like the conversation.
+  function setWide(wide) {
+    root.classList.toggle('is-wide', wide);
+    size.setAttribute('aria-pressed', String(wide));
+    size.setAttribute('aria-label', wide ? 'Make Ask VegaCon smaller' : 'Make Ask VegaCon bigger');
+    size.title = wide ? 'Make smaller' : 'Make bigger';
+    state.wide = wide;
+    save();
+    log.scrollTop = log.scrollHeight;
+  }
+
   function headers() {
     const h = { 'Content-Type': 'application/json', Accept: 'application/json' };
     if (csrf.header && csrf.token) h[csrf.header] = csrf.token;
@@ -122,11 +134,13 @@
   }
 
   state.messages.forEach(m => add(m.from, m.text, false));
+  if (state.wide) setWide(true);
   // Reopen after following a link, but not on a phone, where the panel covers the page
   if (state.open && matchMedia('(min-width: 768px)').matches) setOpen(true, false);
 
   toggle.addEventListener('click', () => setOpen(panel.hidden));
   root.querySelector('.ask-new').addEventListener('click', newChat);
+  size.addEventListener('click', () => setWide(!state.wide));
   root.querySelector('.ask-close').addEventListener('click', () => { setOpen(false); toggle.focus(); });
   panel.addEventListener('keydown', e => { if (e.key === 'Escape') { setOpen(false); toggle.focus(); } });
   suggest.addEventListener('click', e => { if (e.target.closest('button')) ask(e.target.closest('button').textContent); });

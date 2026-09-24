@@ -41,6 +41,9 @@ Newest notes go at the bottom of each section.
 - **What:** templates reloaded, but CSS didn't. Spring served `static/` from `target/classes`, so a CSS edit needed a rebuild.
 - **Show:** `<addResources>true</addResources>` on `spring-boot-maven-plugin`. Now `./mvnw spring-boot:run` serves `src/main/resources` directly.
 - **Why it matters:** a nice before/after moment. Edit CSS, refresh, nothing. Add one line, and it works.
+- **Gotcha (it bit us):** `addResources` also *deletes* the copied resources from `target/classes`, so they aren't on the classpath twice. IntelliJ runs from `target/classes`. After a `./mvnw spring-boot:run`, starting the app from IntelliJ failed with "Property: vegacon.rooms ... must not be empty" and Flyway's "no migration could be resolved". `application.yaml` and the migrations were gone.
+- **Fix:** Build > Rebuild Project in IntelliJ, or `./mvnw process-resources`. Passing `-Dspring-boot.run.addResources=false` doesn't help, because the value in the pom wins.
+- **Another way to get live CSS:** `--spring.web.resources.static-locations=file:src/main/resources/static/` serves static files straight from `src` and leaves `target/classes` alone. The coding agent's preview uses this now.
 
 ### DevTools restarts the app when Java changes
 
