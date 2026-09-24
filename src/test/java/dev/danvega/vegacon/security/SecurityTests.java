@@ -53,8 +53,7 @@ class SecurityTests {
 	void onlyOrganizersGetIntoTheOrganizerArea() {
 		assertThat(mvc.get().uri("/organizer").with(user("lenak").roles("SPEAKER")))
 			.hasStatus(HttpStatus.FORBIDDEN);
-		// Allowed in, but there's no organizer page yet
-		assertThat(mvc.get().uri("/organizer").with(user("dvega").roles("ORGANIZER"))).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(mvc.get().uri("/organizer").with(user("dvega").roles("ORGANIZER"))).hasStatusOk();
 	}
 
 	@Test
@@ -95,8 +94,9 @@ class SecurityTests {
 
 	@Test
 	void theDemoUsersCanLogIn() {
+		// The organizer lands on their dashboard, everyone else on the home page
 		assertThat(mvc.perform(formLogin().user("dvega").password("dvega"))).hasStatus3xxRedirection()
-			.hasRedirectedUrl("/");
+			.hasRedirectedUrl("/organizer");
 		assertThat(mvc.perform(formLogin().user("lenak").password("lenak"))).hasRedirectedUrl("/");
 		assertThat(mvc.perform(formLogin().user("jordan").password("jordan"))).hasRedirectedUrl("/");
 		assertThat(mvc.perform(formLogin().user("dvega").password("wrong"))).hasRedirectedUrl("/login?error");

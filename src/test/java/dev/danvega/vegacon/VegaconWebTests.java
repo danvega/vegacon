@@ -6,6 +6,7 @@ import java.time.ZoneOffset;
 
 import dev.danvega.vegacon.conference.Conference;
 import dev.danvega.vegacon.conference.ConferenceRepository;
+import dev.danvega.vegacon.speaker.Speaker;
 import dev.danvega.vegacon.speaker.SpeakerRepository;
 import dev.danvega.vegacon.submission.SubmissionRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -85,7 +86,7 @@ class VegaconWebTests {
 		assertThat(mvc.get().uri("/")).hasStatusOk()
 			.bodyText()
 			.contains("VegaCon 2027", "June 8–10, Lakeside Hall, Cleveland, OH", "CFP open until Feb 15, 2027", "Nate Schutta", "Dan Vega",
-					"Cfp.OPEN", "All 23 speakers");
+					"Cfp.OPEN", "All 24 speakers");
 	}
 
 	@Test
@@ -151,8 +152,9 @@ class VegaconWebTests {
 
 	@Test
 	void speakerWithNothingScheduledHasNoPage() {
-		Long noah = speakers.findByGithubUsername("noah-becker").orElseThrow().id();
-		assertThat(mvc.get().uri("/speakers/{id}", noah)).hasStatus(HttpStatus.NOT_FOUND);
+		// Everyone in the seed data is on the schedule, so add someone who isn't. The test rolls it back.
+		Long unscheduled = speakers.save(new Speaker(null, "Sam Example", "sam@example.com", null, null, null, "sam-example", null)).id();
+		assertThat(mvc.get().uri("/speakers/{id}", unscheduled)).hasStatus(HttpStatus.NOT_FOUND);
 		assertThat(mvc.get().uri("/speakers/{id}", 999_999)).hasStatus(HttpStatus.NOT_FOUND);
 	}
 

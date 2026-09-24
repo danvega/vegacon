@@ -177,6 +177,7 @@ Newest notes go at the bottom of each section.
 - `@RequestParam(required = false)` doesn't tell the compiler anything. Add `@Nullable` too (the schedule's day, track, and format filters).
 - JSpecify annotations are type-use, so they work inside generics: `List<@Nullable Card>` is a schedule row where some rooms are empty.
 - Spring's own APIs are annotated. `BindingResult.getFieldError()` and `Resource.getFilename()` both return `@Nullable`, so NullAway checks how you use them.
+- Overriding a Spring method brings its nullness with it. `OrganizerLandsOnDashboard` overrides Spring Security's `determineTargetUrl`, whose `Authentication` parameter is `@Nullable`. Declaring it non-null failed the build: "parameter authentication is @NonNull, but parameter in superclass method ... is @Nullable".
 - `Program` looks up talks and speakers by id. Foreign keys make that safe, but the compiler can't see the database, so it asks for an explicit check with a clear error.
 
 ## API versioning
@@ -245,6 +246,12 @@ Newest notes go at the bottom of each section.
 - **What:** the home page's animated code card lives in `static/js/vegacon-code-card.js`. The security rules opened `/css/**` and `/images/**`, but not `/js/**`, so the script would have needed a login.
 - **Show:** every new kind of static file needs its own `permitAll()` line. That's secure by default working as intended.
 - **Also:** the card wraps the old plain `<pre>`, so the page still shows the code if the script doesn't load. The card reads the city, dates, and CFP state from attributes the template fills in from the database, so it never shows OPEN next to a closed CFP.
+
+### Send each role where it belongs after login
+
+- **What:** organizers land on `/organizer`, everyone else on the home page. `OrganizerLandsOnDashboard` extends Spring Security's `SavedRequestAwareAuthenticationSuccessHandler` and overrides `determineTargetUrl`. Plug it in with `formLogin(form -> form.successHandler(...))`.
+- **Why extend that class:** it keeps the saved request. Click "Get a ticket" while logged out, log in, and you still land on `/tickets`, organizer or not.
+- **Accept and Reject are POSTs:** each button is its own small form with the CSRF tag. A decision is a change, so it never happens on a GET.
 
 ### Testing security
 

@@ -635,3 +635,25 @@ textarea.input { min-height: 150px; resize: vertical; }
 @media (max-width: 767px) {
   .next-steps { grid-template-columns: 1fr; }
 }
+
+/* Organizer dashboard */
+
+.dashboard { display: grid; gap: 32px; padding-top: 48px; padding-bottom: var(--section); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.stat { display: grid; gap: 4px; padding: 20px 22px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.stat-number { font-size: 40px; font-weight: 800; line-height: 1; }
+.stat-label { font-size: 15px; font-weight: 700; color: var(--ink-2); }
+.stat-submitted { border: 2px solid var(--accent); }
+.stat-submitted .stat-number { color: var(--accent); }
+.review { gap: 12px; }
+.review-by { font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.review-actions { display: flex; gap: 10px; margin-top: 4px; }
+.review-actions form { margin: 0; }
+.empty-state { font-size: 17px; }
+
+@media (max-width: 767px) {
+  .dashboard { padding-top: 24px; gap: 24px; }
+  .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-number { font-size: 32px; }
+  .review-actions .btn { width: auto; }
+}

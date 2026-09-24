@@ -197,7 +197,8 @@ New on 2026-09-24:
 - Built on 2026-09-24: the landing page, schedule, speakers, speaker detail, talk detail, submit a talk, and my submissions. The designed screens match the mockups at 1440 and 390 wide. Speaker and talk detail follow the same design system.
 - The submit form checks description length, missing fields, the 3-talk limit, and the CFP window. A closed CFP returns 409.
 - No login yet. The app acts as the speaker in `vegacon.signed-in-as` (maren-albrecht).
-- Not designed or built yet: sign-up, reviews, the organizer screens, and most of the REST API. Only `GET /api/schedule` (versions 1 and 2) and `GET /api/versions` exist.
+- Organizer dashboard (`/organizer`): counts by status and the talks that need a decision, with Accept and Reject. Organizers land there after logging in. Scoring talks 1 to 5 and scheduling accepted talks come later.
+- Not designed or built yet: reviewer scores, scheduling accepted talks, and most of the REST API. Only `GET /api/schedule` (versions 1 and 2) and `GET /api/versions` exist.
 - Run it: `export JAVA_HOME=$(/usr/libexec/java_home -v 27)`, then `./mvnw spring-boot:run`. Docker Compose starts Postgres. `./mvnw test` needs Docker too.
 - The BeanCounter repo at `/Users/vega/dev/projects/bean-counter` is retired and stays on disk.
 - Open items that must survive between sessions live in `.shipit/open.md` (for example, the downloadable static HTML for viewers).

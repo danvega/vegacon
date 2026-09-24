@@ -20,6 +20,9 @@
     <a href="/schedule" aria-current="${active.equals("schedule") ? "page" : null}">Schedule</a>
     <a href="/speakers" aria-current="${active.equals("speakers") ? "page" : null}">Speakers</a>
     <a href="/cfp" aria-current="${active.equals("cfp") ? "page" : null}">Call for papers</a>
+    @if(CurrentRequest.hasRole("ORGANIZER"))
+        <a href="/organizer" aria-current="${active.equals("organizer") ? "page" : null}">Dashboard</a>
+    @endif
     @if(me == null)
         <a href="/#tickets">Tickets</a>
     @else

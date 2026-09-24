@@ -10,4 +10,8 @@ public interface SubmissionRepository extends ListCrudRepository<Submission, Lon
 
 	long countByConferenceIdAndSpeakerIdAndStatusNot(Long conferenceId, Long speakerId, Status status);
 
+	List<Submission> findByConferenceIdAndStatusOrderBySubmittedAt(Long conferenceId, Status status);
+
+	long countByConferenceIdAndStatus(Long conferenceId, Status status);
+
 }

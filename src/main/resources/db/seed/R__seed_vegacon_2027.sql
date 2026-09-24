@@ -95,6 +95,7 @@ cross join conference c;
 insert into co_speaker (submission_id, speaker_id)
 select sub.id, s.id
 from (values
+    ('Four lightning talks: JDK 25 features you missed', 'noah-becker'),
     ('Fundamentals of Software Engineering in the age of AI', 'danvega')
 ) as v(title, speaker)
 join submission sub on sub.title = v.title

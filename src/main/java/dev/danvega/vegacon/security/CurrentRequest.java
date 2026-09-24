@@ -28,6 +28,14 @@ public final class CurrentRequest {
 		return authentication.getName();
 	}
 
+	/** True when the logged-in user has this role, like "ORGANIZER". */
+	public static boolean hasRole(String role) {
+		var authentication = SecurityContextHolder.getContext().getAuthentication();
+		return authentication != null && authentication.getAuthorities()
+			.stream()
+			.anyMatch(authority -> ("ROLE_" + role).equals(authority.getAuthority()));
+	}
+
 	/** The CSRF token Spring Security expects on every POST. */
 	public static @Nullable CsrfToken csrf() {
 		RequestAttributes attributes = RequestContextHolder.getRequestAttributes();

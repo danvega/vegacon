@@ -42,7 +42,7 @@ class SecurityConfig {
 			.requestMatchers("/organizer/**").hasRole("ORGANIZER")
 			.anyRequest().authenticated())
 			// Our own login page, in the VegaCon theme, instead of Spring's default one
-			.formLogin(form -> form.loginPage("/login").permitAll())
+			.formLogin(form -> form.loginPage("/login").successHandler(new OrganizerLandsOnDashboard()).permitAll())
 			.logout(logout -> logout.logoutSuccessUrl("/"));
 		return http.build();
 	}
