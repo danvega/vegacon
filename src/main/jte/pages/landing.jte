@@ -1,0 +1,106 @@
+@import dev.danvega.vegacon.home.LandingPage
+@param LandingPage page
+!{var c = page.conference();}
+@template.layout.page(title = c.name(), content = @`
+<main class="wrap">
+    <section class="hero">
+        <div class="hero-copy">
+            <span class="pill pill-${page.cfp().style()}">${page.cfp().text()}</span>
+            <h1 class="display">${c.name()}</h1>
+            <p>The conference for Spring and Java developers.<br>${page.dates()}, ${c.venue()}, ${c.city()}.</p>
+            <div class="hero-actions">
+                <a class="btn btn-primary" href="#tickets">Get a ticket · from $490</a>
+                <a class="btn" href="/cfp">Submit a talk</a>
+            </div>
+        </div>
+        <pre class="code"><span class="record"><span class="c">// vegacon.dev</span>
+<span class="k">public record</span> <span class="t">VegaCon</span>(
+  String city,
+  LocalDate from,
+  LocalDate to,
+  Cfp cfp
+) {}
+
+</span><span class="k">var</span> event = <span class="k">new</span> VegaCon(
+  <span class="s">"${c.city()}"</span>,
+  <span class="s">${c.startsOn().toString()}</span>, <span class="s">${c.endsOn().toString()}</span>,
+  <span class="ok">Cfp.${page.cfp().cfp().name()}</span>
+);</pre>
+    </section>
+
+    <section class="section" aria-labelledby="speakers">
+        <div class="section-head">
+            <h2 id="speakers">Featured speakers</h2>
+            <a class="more featured-more" href="/speakers">All ${page.speakerCount()} speakers →</a>
+        </div>
+        <div class="speakers featured">
+            @for(var card : page.featured())
+                @template.tags.speakerCard(card = card)
+            @endfor
+        </div>
+        <a class="btn btn-small show-all-speakers" href="/speakers">All ${page.speakerCount()} speakers</a>
+    </section>
+
+    <section class="section" aria-labelledby="tracks">
+        <div class="section-head"><h2 id="tracks">Three tracks</h2></div>
+        <div class="tracks">
+            @for(var summary : page.tracks())
+                <div class="track-card track-${summary.track().css()}">
+                    <h3><span class="dot"></span>${summary.track().label()}</h3>
+                    <p>${summary.track().blurb()}</p>
+                    <a href="/schedule?track=${summary.track().name()}">${summary.sessions()} sessions →</a>
+                </div>
+            @endfor
+        </div>
+    </section>
+
+    <section class="section" id="tickets" aria-labelledby="tickets-title">
+        <div class="section-head"><h2 id="tickets-title">Tickets</h2></div>
+        <div class="tickets">
+            <div class="ticket featured">
+                <span class="tag">On sale until Jan 31</span>
+                <h3>Early bird</h3>
+                <span class="price">$490</span>
+                <p>Both conference days, lunch, and the Wednesday evening party.</p>
+                <a class="btn btn-primary" href="#tickets">Buy early bird</a>
+            </div>
+            <div class="ticket">
+                <span class="tag">From Feb 1</span>
+                <h3>Regular</h3>
+                <span class="price">$690</span>
+                <p>Everything in early bird, at the full price.</p>
+            </div>
+            <div class="ticket">
+                <span class="tag">Add-on · Tue, June 8</span>
+                <h3>Workshop day</h3>
+                <span class="price">$290</span>
+                <p>One full-day, hands-on workshop. 30 seats per room.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="sponsors">
+        <div class="section-head">
+            <h2 id="sponsors">Sponsors</h2>
+            <a class="more" href="/sponsorship">Become a sponsor →</a>
+        </div>
+        <p class="sponsor-intro">The teams helping bring the Java community together.</p>
+        <%-- Fictional sponsors and original marks for the conference demo. --%>
+        <h3 class="sponsor-tier sponsor-tier-gold" id="gold-sponsors">Gold sponsor</h3>
+        <div class="sponsors sponsors-gold" aria-labelledby="gold-sponsors">
+            <div class="sponsor"><img src="/images/sponsors/kestrel-cloud.svg" alt="Kestrel Cloud" width="220" height="56" loading="lazy"></div>
+        </div>
+        <h3 class="sponsor-tier sponsor-tier-silver" id="silver-sponsors">Silver sponsors</h3>
+        <div class="sponsors sponsors-silver" aria-labelledby="silver-sponsors">
+            <div class="sponsor"><img src="/images/sponsors/quarkline.svg" alt="Quarkline" width="220" height="56" loading="lazy"></div>
+            <div class="sponsor"><img src="/images/sponsors/tidebase.svg" alt="Tidebase" width="220" height="56" loading="lazy"></div>
+        </div>
+        <h3 class="sponsor-tier sponsor-tier-bronze" id="bronze-sponsors">Bronze sponsors</h3>
+        <div class="sponsors sponsors-bronze" aria-labelledby="bronze-sponsors">
+            <div class="sponsor"><img src="/images/sponsors/relayforge.svg" alt="Relayforge" width="220" height="56" loading="lazy"></div>
+            <div class="sponsor"><img src="/images/sponsors/tracefield.svg" alt="Tracefield" width="220" height="56" loading="lazy"></div>
+            <div class="sponsor"><img src="/images/sponsors/buildgrove.svg" alt="Buildgrove" width="220" height="56" loading="lazy"></div>
+        </div>
+    </section>
+</main>
+`)

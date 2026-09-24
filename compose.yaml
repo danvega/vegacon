@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: 'postgres:18'
+    environment:
+      - 'POSTGRES_DB=vegacon'
+      - 'POSTGRES_USER=vegacon'
+      - 'POSTGRES_PASSWORD=vegacon'
+    ports:
+      - '5432'
+    volumes:
+      # Postgres 18 keeps its data under /var/lib/postgresql (not .../data like older versions)
+      - 'postgres-data:/var/lib/postgresql'
+
+volumes:
+  postgres-data:

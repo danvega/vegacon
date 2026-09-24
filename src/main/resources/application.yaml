@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: vegacon
+  mvc:
+    apiversion:
+      # The first mobile app never sent a version. Treat a missing version as 1.
+      # How clients send a version (header or path) is set in ApiVersioningConfig.
+      default: 1
+  datasource:
+    # Docker Compose supplies the URL, user, and password. Naming the driver stops a
+    # DevTools warning on restart, when it checks for an in-memory database to shut down.
+    driver-class-name: org.postgresql.Driver
+
+gg:
+  jte:
+    # jte compiles templates from src/main/jte on the fly
+    development-mode: true
+    trim-control-structures: true
+
+vegacon:
+  cfp:
+    max-submissions-per-speaker: 3
+    closing-soon-days: 7
+  # Rooms in schedule column order
+  rooms:
+    - name: Main Hall
+      seats: 1200
+    - name: Cuyahoga
+      seats: 400
+    - name: Erie
+      seats: 250
+  # Stand-in for a signed-in speaker until Spring Security arrives
+  signed-in-as: maren-albrecht

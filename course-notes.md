@@ -1,0 +1,216 @@
+# Course notes
+
+Things worth showing viewers while building VegaCon. Each note says what happened, why it matters, and how to show it.
+Newest notes go at the bottom of each section.
+
+## Project setup
+
+### JTE works on Spring Boot 4.1. You don't need 4.0.
+
+- **What:** it's easy to assume JTE lags behind Boot and pin to 4.0.x. It doesn't. JTE ships a starter per Boot generation.
+- **Show:** `gg.jte:jte-spring-boot-starter-4` (version 3.2.4) in `pom.xml`. The `-3` starter is for Boot 3.
+- **Why it matters:** picking the wrong starter is the most common reason JTE "doesn't work" on a new Boot version.
+
+### Maven can't find JDK 27 on its own
+
+- **What:** JDK 27 lives outside sdkman on this machine, so `./mvnw` compiles with the wrong JDK and fails.
+- **Show:** `export JAVA_HOME=$(/usr/libexec/java_home -v 27)` before `./mvnw`.
+- **Why it matters:** `java.version` in the pom only sets the target. It doesn't pick the JDK that runs Maven.
+
+### YAML instead of properties
+
+- **What:** we moved `application.properties` to `application.yaml`. Same keys, grouped by prefix, and lists (like the rooms) read much better.
+- **Watch out:** Maven doesn't delete old build output. The stale `target/classes/application.properties` was still on the classpath next to the new YAML, so Spring would load both. Delete it, or run `./mvnw clean`.
+
+### IntelliJ shows errors, but Maven compiles
+
+- **What:** after the coding agent edited `Conference` and `Submission` a few times in quick succession, IntelliJ flagged `new Conference(...)` with "cannot be applied to" errors. Maven compiled and every test passed. IntelliJ had kept stale index data for those files.
+- **Fix:** File → Invalidate Caches… → Invalidate and Restart.
+- **Rule of thumb:** when the IDE and `./mvnw compile` disagree, trust Maven, then clear the IDE's caches.
+
+## Fast feedback while developing
+
+### JTE dev mode: edit a template, refresh, done
+
+- **What:** `gg.jte.development-mode: true` makes JTE read templates from `src/main/jte` and recompile one when it changes. No restart.
+- **Show:** change some text in `pages/speakers.jte`, refresh the browser.
+- **Watch out:** dev mode finds templates relative to the working directory, so run the app from the project folder. It also writes compiled templates to `jte-classes/`, which is in `.gitignore`. A packaged jar needs precompiled templates instead (`gg.jte.use-precompiled-templates`). You can't turn on both.
+
+### CSS changes need `addResources`
+
+- **What:** templates reloaded, but CSS didn't. Spring served `static/` from `target/classes`, so a CSS edit needed a rebuild.
+- **Show:** `<addResources>true</addResources>` on `spring-boot-maven-plugin`. Now `./mvnw spring-boot:run` serves `src/main/resources` directly.
+- **Why it matters:** a nice before/after moment. Edit CSS, refresh, nothing. Add one line, and it works.
+
+### DevTools restarts the app when Java changes
+
+- **What:** `spring-boot-devtools` watches the classpath and restarts in about half a second (the logs show "Started ... in 0.368 seconds").
+- **Show:** change a controller, compile (or build in IntelliJ), watch the log say "Restarting due to class path changes".
+- **Worry that didn't happen:** DevTools loads your classes in a separate class loader, and JTE compiles templates against its own. That can clash with a ClassCastException. We tested pages before and after restarts, and it was fine.
+- **Surprise:** with `addResources` on, `src/main/resources` is on the classpath too. So a new Flyway migration file triggers a restart, and Flyway applies it right away. Good for a demo. Bad if you save a half-written migration.
+
+### DevTools warning: "Failed to determine a suitable driver class"
+
+- **What:** every DevTools restart logged a WARN about `inMemoryDatabaseShutdownExecutor`. DevTools checks whether the database is in-memory (like H2) so it can shut it down. With Docker Compose there's no `spring.datasource.url`, so the check can't work out a driver.
+- **Fix:** `spring.datasource.driver-class-name: org.postgresql.Driver`. Docker Compose still supplies the URL, user, and password.
+- **Why it matters:** it looks like a real error in the console. It's harmless, but viewers will see it and worry.
+
+## Data
+
+### Seed data from JSON with Jackson 3's `JsonMapper`
+
+- **What:** a Spring Boot 4 feature to show off. `SampleDataLoader` is a `CommandLineRunner`. On startup it reads `data/vegacon-2027.json` into records (`SampleData`) and saves them through the repositories. It skips when the database already has data.
+- **Show:**
+  - The import is `tools.jackson.databind.json.JsonMapper`. Jackson 3 moved from `com.fasterxml.jackson` to `tools.jackson`. Annotations like `@JsonView` kept their old package.
+  - Inject the `JsonMapper` Boot configures. Don't `new` one, or you skip Spring's settings.
+  - `LocalDate`, `LocalTime`, and `LocalDateTime` just work. Jackson 2 needed the `JavaTimeModule` registered by hand.
+  - `readValue` throws an unchecked `JacksonException`, so there's no try/catch around it.
+- **Design choice:** times in the JSON are local, like `"starts": "09:00"` on `"day": "2027-06-09"`, because that's how a person writes a schedule. The loader converts them with the conference's time zone.
+
+### Keep sample data apart from the schema
+
+- **What:** Flyway only runs the schema in `db/migration` (the default location). The same sample data as SQL sits in `db/seed`, which nothing loads yet.
+- **Show later:** seeding with Flyway as a second approach. Add `db/seed` to `spring.flyway.locations` and turn off the JSON loader.
+- **Watch out when you do:** both approaches insert the same speakers, so switching on a database that already has data fails on duplicate emails. Switch on a fresh database: `docker compose down -v`, then start the app. Going the other way, Flyway only warns that the database is "newer than the latest available migration", and the JSON loader skips because data exists.
+
+### Setting Flyway locations replaces the default
+
+- **What:** Flyway's default location is `classpath:db/migration`. Setting `spring.flyway.locations` replaces it. It doesn't add to it.
+- **Show:** list only `classpath:db/seed`, and the seed fails on missing tables. Remove the setting, and you get the tables but no sample data. You need both in the list.
+
+### Never edit a migration after it ran
+
+- **What:** Flyway stores a checksum for every applied migration. Edit `V2` after it ran, and the app won't start ("Migration checksum mismatch").
+- **Show:** write a new `V3__...sql` instead.
+- **The exception:** before anything is shared, you can edit a migration and rebuild your local database. We did this to move VegaCon from Rotterdam to Cleveland: edit `V2`, run `docker compose down -v`, start the app. Only do this while the data is throwaway.
+
+### A migration can point at files that aren't there yet
+
+- **What:** `V3__speaker_portraits.sql` set every speaker's `avatar_url` to `/images/speakers/<name>.jpg`. The images hadn't landed yet, so every avatar was a broken image.
+- **Why it matters:** data and files can get out of sync. The avatar template could fall back to initials when an image is missing.
+
+### Give Postgres a named volume
+
+- **What:** without a volume in `compose.yaml`, the data lives in an anonymous volume tied to the container. `docker compose down` removes the container, and the data goes with it.
+- **Fix:** a named volume, `postgres-data`. Now `docker compose down` keeps the data. Only `docker compose down -v` deletes it.
+- **Postgres 18 gotcha:** mount the volume at `/var/lib/postgresql`, not `/var/lib/postgresql/data` like older versions. The 18 image keeps its data in `/var/lib/postgresql/18/docker`, and it refuses to start if you mount the old path.
+- **Show:** submit a talk, run `docker compose down`, start the app, and the talk is still there.
+
+## Performance
+
+### Use virtual threads where they help
+
+- **What:** Dan wants virtual threads wherever they make sense. In Spring Boot 4 it's one setting, `spring.threads.virtual.enabled: true`. Tomcat, `@Async`, and scheduled tasks then run on virtual threads.
+- **Plan:** it's saved for the section "The night the CFP closes" in PRODUCT.md, so viewers see the before and after. Load-test the submit form with platform threads, flip the switch, and run it again.
+- **Where it pays off:** blocking I/O, such as JDBC calls and the GitHub API lookup for avatars and bios. It won't speed up CPU-bound work.
+- **Watch out:** the connection pool still limits database concurrency. Thousands of virtual threads will queue on Hikari's default of 10 connections. Show that in the load test.
+
+## Web layer
+
+### Spring Boot's error page picks HTML or JSON
+
+- **What:** `src/main/jte/error.jte` is the error page. Browsers get it. `curl` gets JSON, because Boot looks at the `Accept` header.
+- **Show:** open `/nope` in the browser, then `curl localhost:8080/nope`.
+
+### Dates and times follow the conference, not the server
+
+- **What:** the conference row stores its time zone (`America/New_York`). Every time on the page is converted to that zone, and formatted with `Locale.US` ("June 8–10", "Feb 15, 2027, 11:59 PM EST", "9:00 AM").
+- **Show:** the schedule says "All times are EDT". That comes from the zone, not a hard-coded string. The CFP deadline says EST because February is winter time.
+- **Why it matters:** timestamps are stored as `timestamptz`, which is an instant. Formatting is where the zone and locale come in.
+
+### A 404 from a controller
+
+- **What:** `/speakers/{id}` throws `new ResponseStatusException(HttpStatus.NOT_FOUND)` when there's no public page. Spring renders `error.jte` with status 404.
+- **Privacy rule:** a speaker only gets a public page once a talk is on the schedule. Talks still in review never show. The tests check both, using Noah, whose talks aren't scheduled.
+
+### Form controls with no JavaScript
+
+- **What:** the track chips, format cards, and level toggle are plain radio buttons. CSS `:has(input:checked)` styles the selected one.
+- **Why it matters:** the whole UI works with no JavaScript, so the course stays about Spring.
+
+### Validation errors a person can act on
+
+- **What:** `@Valid` fills a `BindingResult`. `CfpController` turns it into `Problem` records with a summary and a message, like "Description is too short (142 of 280 characters)".
+- **Show:** the page comes back with status 400. A closed CFP comes back with 409, using `new ModelAndView(view, model, HttpStatus.CONFLICT)`.
+
+### JTE templates are typed Java
+
+- **What:** templates declare `@param` types and can use Java pattern matching. The schedule rows are a sealed interface, and the template does `@if(row instanceof Plenary plenary)`.
+- **Also:** an attribute whose value is `null` is left out, which makes `aria-current` easy. A boolean `checked="${...}"` renders only when true.
+
+## Null safety
+
+### Turning it on: JSpecify plus NullAway
+
+- **What:** Spring Framework 7 and Boot 4 annotate their APIs with JSpecify, and the JSpecify jar comes with Spring. `@NullMarked` in each `package-info.java` makes "not null" the default, so you only mark what can be null with `@Nullable`.
+- **The checker:** annotations alone only give IDE warnings. NullAway, an Error Prone plugin, makes them compile errors. The pom adds Error Prone 2.50.0 and NullAway 0.14.1 to `maven-compiler-plugin`, and `.mvn/jvm.config` opens the javac internals Error Prone needs. It works on JDK 27.
+- **Scope:** `OnlyNullMarked=true` checks only marked packages. Tests are excluded (`-XepExcludedPaths`), since null-checking test code is mostly noise.
+- **Show:** the first compile after adding `@NullMarked` failed in nine places. Every one was a real question: can this be null?
+
+### The aha: a typo in the JSON file
+
+- **What:** the loader looked up each talk's speaker with `byUsername.get(t.speaker()).requireId()`. `Map.get` returns null for a key that isn't there. So a typo like `"jonas-devris"` in the hand-edited JSON would crash startup with a bare NullPointerException that doesn't say which talk.
+- **Show:** put that one-liner back and compile. NullAway stops the build: `dereferenced expression 'byUsername.get(t.speaker())' is @Nullable`. The fix checks for null and throws "Talk "What's actually new in Spring Boot 4" names speaker "jonas-devris", but vegacon-2027.json has no speaker with that GitHub username". `SampleDataLoaderTests` proves it.
+- **Why it matters:** the compiler found the bug before anyone ran the app. This is the moment to film.
+
+### An id is null until you save
+
+- **What:** Spring Data JDBC records use `new Speaker(null, ...)` for a new row, so the id is honestly `@Id @Nullable Long id`. NullAway then flags every `speaker.id()` call, around 20 of them.
+- **Fix:** one `requireId()` method on each entity states the assumption in one place: a saved row always has an id. It fails with "Speaker isn't saved yet, so it has no id" if that's ever wrong.
+
+### Validation happens at runtime. NullAway works at compile time.
+
+- **What:** `TalkForm` fields are `@Nullable`, because a submitted form can leave them empty. `@NotBlank` and `@NotNull` guarantee values, but only when the request runs. The compiler can't see that.
+- **Fix:** `TalkForm.toSubmission(...)` is the one bridge. It's called only after validation passed, and `requireNonNull` tells the compiler what Bean Validation already checked.
+
+### Smaller places worth a mention
+
+- `@RequestParam(required = false)` doesn't tell the compiler anything. Add `@Nullable` too (the schedule's day, track, and format filters).
+- JSpecify annotations are type-use, so they work inside generics: `List<@Nullable Card>` is a schedule row where some rooms are empty.
+- Spring's own APIs are annotated. `BindingResult.getFieldError()` and `Resource.getFilename()` both return `@Nullable`, so NullAway checks how you use them.
+- `Program` looks up talks and speakers by id. Foreign keys make that safe, but the compiler can't see the database, so it asks for an explicit check with a clear error.
+
+## API versioning
+
+### The scenario
+
+- **Story:** VegaCon ships an attendee mobile app that reads `GET /api/schedule`. Version 1 gives each session one `"speaker": "Maren Albrecht"`. Version 2 gives `"speakers": [{"name": ..., "github": ...}]`, ready for co-speakers. Old app versions stay on phones for months, so both versions run side by side on the same URL.
+- **Code:** `ScheduleApiController` has two methods with the same path and `version = "1"` or `version = "2"` on `@GetMapping`. Spring picks the method from the version.
+
+### Two ways to send a version: header first, then path
+
+- **Header:** `curl -H "API-Version: 2" localhost:8080/api/schedule`. Set up with `useRequestHeader("API-Version")`.
+- **Path:** `curl localhost:8080/api/v2/schedule`. Set up with `usePathSegment(1, predicate)`. The predicate (`/api/v\d+/.*`) keeps it to versioned URLs, so `/api/schedule` and `/api/versions` aren't read as versions. The mapping lists both paths: `{"/schedule", "/{version}/schedule"}`.
+- **Order matters:** resolvers run in the order you add them, and the first one to find a version wins. Path goes first, so `/api/v2/schedule` with `API-Version: 1` returns version 2.
+- **Gotcha we hit:** Boot has a property for the header (`spring.mvc.apiversion.use.header`). With the header in YAML and the path in Java, Boot registered the header first, so the header won. The fix was to set up both in `ApiVersioningConfig`, in the order we want.
+
+### Old apps that never sent a version
+
+- **What:** the first mobile app predates versioning, so it sends nothing. `spring.mvc.apiversion.default: 1` treats a missing version as 1, and those phones keep working.
+- **Also:** a version the app doesn't support, like `API-Version: 3`, gets a 400.
+
+### Telling clients version 1 is going away
+
+- **What:** `StandardApiVersionDeprecationHandler` adds three headers to every version 1 response:
+  - `Deprecation: @1790222400` (deprecated since Sept 24, 2026)
+  - `Sunset: Sun, 31 Jan 2027 05:00:00 GMT`
+  - `Link: </api/versions>; rel="deprecation"; type="application/json"`
+- **Plain words:** the link points to `/api/versions`, which says "Version 1 goes away on January 31, 2027. Switch to version 2, which lists every speaker on a session."
+- **Watch out:** the web pages also get the default version, 1. `setRequestPredicate` limits the headers to `/api/` calls. HTTP dates must be GMT, so the sunset date is converted to UTC before it's set.
+- **Show:** `curl -i localhost:8080/api/schedule` and point at the three headers.
+
+### The client side
+
+- **What:** `RestClient.builder().apiVersionInserter(ApiVersionInserter.useHeader("API-Version")).defaultApiVersion(2)` sets the version once. Every request sends it. `MobileAppClientTests` runs a new app (version 2) and an old app (no version, gets the Sunset header) against the real server.
+
+## Testing
+
+### A fixed Clock for time rules
+
+- **What:** whether the CFP is open depends on "now". The app gets a `Clock` bean, and the tests swap in `Clock.fixed(...)` with `@Primary`.
+- **Show:** `talkSentAfterTheCfpClosesIsRejected` moves the close date into the past and expects a 409.
+
+### MockMvcTester and Testcontainers
+
+- **What:** the web tests use AssertJ-style `MockMvcTester` against a real Postgres from Testcontainers (`@ServiceConnection`).
+- **Why it matters:** the same Flyway migrations run in tests, so the seed data is test data too.
