@@ -39,6 +39,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
     <link rel="stylesheet" href="/css/vegacon.css">
+    !{var csrf = CurrentRequest.csrf();}
+    @if(csrf != null)
+        <%-- For JavaScript that posts, like the Ask VegaCon chat --%>
+        <meta name="_csrf" content="${csrf.getToken()}">
+        <meta name="_csrf_header" content="${csrf.getHeaderName()}">
+    @endif
 </head>
 <body>
 <header class="nav">
@@ -79,5 +85,7 @@ ${content}
         </nav>
     </div>
 </footer>
+@template.tags.ask()
+<script src="/js/ask-vegacon.js" defer></script>
 </body>
 </html>

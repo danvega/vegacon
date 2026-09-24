@@ -36,6 +36,11 @@ class SecurityConfig {
 			.permitAll()
 			// The schedule API, for the mobile app
 			.requestMatchers(HttpMethod.GET, "/api/schedule", "/api/*/schedule", "/api/versions").permitAll()
+			// Ask VegaCon, the chat on every page. Anyone can ask, with a CSRF token.
+			.requestMatchers(HttpMethod.POST, "/ask").permitAll()
+			.requestMatchers(HttpMethod.DELETE, "/ask").permitAll()
+			// Stands in for api.github.com, which anyone can call
+			.requestMatchers(HttpMethod.GET, "/fake-github/**").permitAll()
 			// Everything else needs the right role
 			.requestMatchers("/cfp", "/my/**").hasRole("SPEAKER")
 			.requestMatchers("/tickets/**").hasRole("ATTENDEE")

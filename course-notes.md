@@ -111,8 +111,141 @@ Newest notes go at the bottom of each section.
 
 - **What:** Dan wants virtual threads wherever they make sense. In Spring Boot 4 it's one setting, `spring.threads.virtual.enabled: true`. Tomcat, `@Async`, and scheduled tasks then run on virtual threads.
 - **Plan:** it's saved for the section "The night the CFP closes" in PRODUCT.md, so viewers see the before and after. Load-test the submit form with platform threads, flip the switch, and run it again.
-- **Where it pays off:** blocking I/O, such as JDBC calls and the GitHub API lookup for avatars and bios. It won't speed up CPU-bound work.
+- **Where it pays off:** blocking I/O, such as JDBC calls and the GitHub API lookup for avatars and bios. It won't speed up CPU-bound work. The GitHub refresh shows it first (see "Calling other services").
 - **Watch out:** the connection pool still limits database concurrency. Thousands of virtual threads will queue on Hikari's default of 10 connections. Show that in the load test.
+
+## Calling other services
+
+### An HTTP interface client, set up the Boot 4 way
+
+- **What:** `GitHub` is a plain Java interface with `@GetExchange("/users/{username}")`. `@ImportHttpServices(group = "github", types = GitHub.class)` in `GitHubConfig` turns it into a bean. No factory code.
+- **Why it matters:** in Boot 3 you built a `RestClient`, then an `HttpServiceProxyFactory`, then the proxy, by hand. Now the group name ties the interface to YAML under `spring.http.serviceclient.github`: `base-url`, `default-header`, `read-timeout`.
+- **Gotcha:** it needs `spring-boot-starter-restclient`. With Boot 4's modular starters, `webmvc` doesn't bring it along.
+- **Gotcha:** DevTools restarts on code changes, not new dependencies. After adding the starter, stop the app and start it again.
+- **How to show:** point `base-url` at `https://api.github.com` and fetch `danvega`. Then point it back at the fake.
+
+### Why a fake GitHub, and why inside the app
+
+- **What:** `FakeGitHubController` answers `/fake-github/users/{username}` from the seed file. Two YAML dials: `vegacon.fake-github.latency` (500ms) and `fail-every` (every 5th request gets a 503).
+- **Why:** the speakers are fictional, and their usernames might belong to real strangers. The real API also allows only 60 calls an hour without a token.
+- **Counting beats dice:** failing every Nth request instead of a random 20% keeps demos and tests repeatable. One at a time with `fail-every: 2`, exactly 23 of 24 speakers need one retry, and the test says so.
+
+### Virtual threads: 15 seconds becomes 2
+
+- **What:** the organizer dashboard has two buttons. "Refresh one at a time" calls GitHub for each speaker in turn. "Refresh with virtual threads" gives each speaker its own virtual thread with `Executors.newVirtualThreadPerTaskExecutor()`.
+- **Numbers from a real run:** 24 speakers at 500ms each. One at a time took 15.4 s. Virtual threads took 2.1 s.
+- **Why:** the work is almost all waiting on the network. A virtual thread that waits costs almost nothing, so we can have one per call.
+- **Tip:** closing the executor (try-with-resources) waits for every task. After that, `Future.resultNow()` never blocks.
+
+### `@ConcurrencyLimit`: cheap threads, polite client
+
+- **What:** `@ConcurrencyLimit(10)` on `GitHubProfiles.fetch` lets 10 calls in at once. The rest wait their turn. It's new in Spring Framework 7 and needs `@EnableResilientMethods`.
+- **Why:** virtual threads make it easy to fire 10,000 calls at once. GitHub would rate-limit us, so we cap it.
+- **How to show:** the dashboard shows "Most at once". It's 1 one at a time and 10 with virtual threads. Comment out the annotation and run the tests: the peak goes past 10 and `virtualThreadsRefreshMuchFasterThanOneAtATime` fails.
+
+### Retries: `RetryTemplate` first, then `@Retryable`
+
+- **What:** Spring Retry is no longer needed. Spring Framework 7 has retries built in, in two styles.
+- **Step 1, `RetryTemplate` (org.springframework.core.retry).** Good for showing each piece:
+
+  ```java
+  private final RetryTemplate retryTemplate = new RetryTemplate(RetryPolicy.builder()
+      .includes(HttpServerErrorException.class)
+      .maxRetries(3)
+      .delay(Duration.ofMillis(100))
+      .multiplier(2)
+      .build());
+
+  @ConcurrencyLimit(10)
+  public GitHubUser fetch(String username, SyncStats stats) {
+      try {
+          return retryTemplate.execute(() -> stats.call(() -> gitHub.user(username)));
+      }
+      catch (RetryException ex) {  // checked: thrown when the retries run out
+          throw new GitHubUnavailable(username, ex.getLastException());
+      }
+  }
+  ```
+
+- **Step 2, `@Retryable` (org.springframework.resilience.annotation).** Same policy, one line:
+
+  ```java
+  @ConcurrencyLimit(10)
+  @Retryable(includes = HttpServerErrorException.class, maxRetries = 3, delay = 100, multiplier = 2)
+  public GitHubUser fetch(String username, SyncStats stats) {
+      return stats.call(() -> gitHub.user(username));
+  }
+  ```
+
+- **Why only 5xx:** a 503 might work in a moment. A 404 won't, so it fails right away.
+- **How to show:** set `fail-every: 5` and click a refresh button. The dashboard shows the retries and zero failures. Then set `fail-every: 1`: every speaker fails, and every speaker keeps their old profile.
+- **Same tests, both versions:** `GitHubSyncTests` passed before and after the switch. That's the point of the refactor.
+
+### Testing a client that calls the app itself
+
+- **Gotcha:** the GitHub client reads its base URL on startup, before a random test port is known. `GitHubSyncTests` uses `WebEnvironment.DEFINED_PORT` with `server.port=18181`.
+- **Tip:** the fake has a package-private `reset(latency, failEvery)`, so each test turns the dials it needs.
+
+## Spring AI: Ask VegaCon
+
+### The plan: a chat bubble that knows the conference
+
+- **What:** a chat button in the lower right of every page. Visitors ask about the schedule, speakers, rooms, and the CFP. OpenAI answers with Spring AI 2.0.1 and `gpt-6-luna`.
+- **Pieces:** `ConferenceGuide` (the `@Tool` methods), `OnTopicGuard` (an advisor), `AskVegaCon` (the `ChatClient`), `AskController` (`POST /ask`), `prompts/ask-vegacon.md` (the system prompt), `tags/ask.jte`, and `js/ask-vegacon.js`.
+
+### Tools: the model never sees the database
+
+- **What:** `ConferenceGuide` has four `@Tool` methods: `conference()`, `schedule(date)`, `findSessions(query)`, and `findSpeakers(name)`. The model decides which to call. Spring AI runs them and hands back the results as JSON.
+- **Why it matters:** answers come from the real data, not the model's imagination. Ask "When does the CFP close?" and it calls `conference()` first.
+- **Tip:** return small records with plain strings like "10:00 AM to 10:45 AM". The model copies what it gets, so format it the way you want visitors to see it.
+- **How to show:** ask "Any talks on virtual threads?" The answer lists both talks with times, rooms, and links.
+
+### The starter turns on six models
+
+- **Gotcha:** `spring-ai-starter-model-openai` sets up chat, embeddings, images, speech, transcription, and moderation. We only chat. Turn the rest off with `spring.ai.model.embedding: none` and friends.
+- **Gotcha:** with no API key, every one of those fails at startup, and the whole app is down. We use `api-key: ${OPENAI_API_KEY:missing}`, and `AskVegaCon` answers "set OPENAI_API_KEY" when it sees `missing`. The rest of the site works without a key.
+- **Note:** Spring AI 2.0 uses OpenAI's official Java SDK. Properties moved up a level: `spring.ai.openai.chat.model`, not `spring.ai.openai.chat.options.model`.
+
+### Switching models can break tool calling
+
+- **What happened:** Dan switched from `gpt-5-mini` to `gpt-6-luna`, and every question failed with a 400: "Function tools with reasoning_effort are not supported for gpt-6-luna in /v1/chat/completions. To use function tools, use /v1/responses or set reasoning_effort to 'none'."
+- **Why:** Spring AI 2.0.1's `OpenAiChatModel` only uses the Chat Completions API. It has no Responses API client. On that API, `gpt-6-luna` can reason or call tools, but not both.
+- **Fix:** `spring.ai.openai.chat.reasoning-effort: none`. Answers to schedule questions don't need reasoning. The tools do the work.
+- **How to show:** it's a good "read the error message" moment. The model name is one line of YAML, but the model's abilities come with it.
+
+### Guardrails: don't send off-topic questions to OpenAI
+
+- **What:** Dan asked for "only questions about the conference, and if not, don't even send it". A system prompt alone can't do that, because the question has already gone to OpenAI by the time the prompt works.
+- **How:** `OnTopicGuard` is a `CallAdvisor` that runs first (`Ordered.HIGHEST_PRECEDENCE`). When a question is off topic, it builds the reply itself and never calls `chain.nextCall(...)`. No model call, no cost.
+- **The check:** refuse prompt tricks ("ignore previous instructions", "system prompt"). Then pass a question only if it mentions a conference word or a word from our data (speaker names, talk titles, rooms, tracks).
+- **Defense in depth:** the system prompt is the second layer. "Write me a Java program" passes the guard because Java is a track, and then the model politely declines.
+- **Order matters:** the guard runs before the chat memory advisor, so a blocked question isn't remembered either.
+- **Built-in option:** Spring AI's `SafeGuardAdvisor` blocks a fixed list of words. It's the same idea, but it can't know our speakers and talks.
+
+### Two guardrail bugs worth showing
+
+- **"of" is on topic:** "What's the capital of France?" got through. "of" came from a talk title, "Fundamentals of Software Engineering in the age of AI". Fix: words from our data need 3+ letters (plus "AI").
+- **One good question opened the door:** follow-ups like "and after that?" have no conference words, so any short question after an on-topic one passed. In the browser, "Write me a poem about the ocean" reached OpenAI, and the model offered a VegaCon poem instead. Fix: a follow-up must point back with a word like "that", "it", "after", or "there". A test now covers it.
+- **Lesson:** a word check is cheap and blocks most junk. It's not perfect. That's why the system prompt stays.
+
+### Calling POST endpoints from JavaScript with CSRF on
+
+- **What:** the layout puts the token in `<meta name="_csrf">` and the header name (`X-CSRF-TOKEN`) in `<meta name="_csrf_header">`. The script sends it as a header on `fetch`.
+- **Why:** secure by default means `/ask` needs a CSRF token, like every form. `SecurityConfig` permits anyone to POST to `/ask`, but not without the token.
+- **Tip:** the conversation lives in `sessionStorage`, so it survives clicking "See the talk". On the server, `MessageChatMemoryAdvisor` remembers it per HTTP session.
+- **Two memories to clear:** restarting the app wipes the server's chat memory, but the browser still shows the old messages. The "New chat" button clears both: the page forgets its messages, and `DELETE /ask` calls `ChatMemory.clear(conversationId)`.
+
+### NullAway catches Spring AI too
+
+- **What:** `request.prompt().getUserMessage().getText()` failed to compile in `OnTopicGuard`. Spring AI 2.0 is null-marked, and `getText()` can return null.
+- **Why it matters:** null safety pays off across libraries, not just in our code.
+
+### Testing without OpenAI
+
+- **What:** `AskVegaConTests` swaps in a stand-in `ChatModel` that returns a fixed answer and counts its calls. Set `spring.ai.model.chat=none` so the real OpenAI one isn't created.
+- **Why:** free, fast, never flaky. The call count proves an off-topic question never left the app.
+- **Gotcha:** a `@TestConfiguration` class is a bean itself. Ours implements `ChatModel`, so adding a `@Bean` that returns `this` made two models.
+- **Gotcha:** `MockMvcTester` only runs a request when you assert on it or call `exchange()`. The first follow-up test passed without sending anything.
 
 ## Web layer
 
