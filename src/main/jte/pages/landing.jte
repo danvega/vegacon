@@ -5,13 +5,15 @@
 <main class="wrap">
     <section class="hero">
         <div class="hero-copy">
-            <span class="pill pill-${page.cfp().style()}" id="cfp-badge">${page.cfp().text()}</span>
             <h1 class="display">${c.name()}</h1>
             <p>The conference for Spring and Java developers.<br>${page.dates()}, ${c.venue()}, ${c.city()}.</p>
+            <p class="hero-intro">Two days of talks on Spring, Java, and AI, plus a day of hands-on workshops.
+                Learn from the people who build the tools you use every day, and leave with ideas you can ship on Monday.</p>
             <div class="hero-actions">
                 <a class="btn btn-primary" href="/tickets">Get a ticket · from $490</a>
                 <a class="btn" href="/cfp">Submit a talk</a>
             </div>
+            <span class="pill pill-${page.cfp().style()}" id="cfp-badge">${page.cfp().text()}</span>
         </div>
         <%-- The animated card types this record out. The plain <pre> inside is what shows
              until the script loads, or if it never does. --%>

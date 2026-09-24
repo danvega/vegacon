@@ -186,6 +186,7 @@ h2 { font-size: 34px; font-weight: 700; }
 .hero-copy { display: grid; gap: 22px; justify-items: start; }
 .hero-copy p { font-size: 22px; line-height: 1.4; margin: 0; }
 .hero-actions { display: flex; gap: 14px; margin-top: 10px; }
+.hero-copy .hero-intro { font-size: 18px; line-height: 1.6; color: var(--ink-2); max-width: 52ch; }
 .hero .code { font-size: 16px; font-weight: 400; padding: 28px 32px; }
 .hero-card { display: block; width: 100%; }
 
@@ -314,6 +315,7 @@ h2 { font-size: 34px; font-weight: 700; }
   .hero-copy { gap: 16px; justify-items: stretch; }
   .hero-copy .pill { justify-self: start; font-size: 14px; }
   .hero-copy p { font-size: 17px; }
+  .hero-copy .hero-intro { font-size: 16px; }
   .hero-actions { flex-direction: column; margin-top: 0; }
   .hero .code { font-size: 14px; padding: 20px; }
   .hero .code .record { display: none; }

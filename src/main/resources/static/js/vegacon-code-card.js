@@ -37,7 +37,7 @@
       this.root.innerHTML = `
         <style>
           :host{display:block}
-          .card{position:relative;background:#0f172a;border-radius:12px;padding:34px 30px 30px;box-sizing:border-box;box-shadow:0 20px 50px -24px rgba(15,23,42,.55)}
+          .card{position:relative;background:#0f172a;border-radius:12px;padding:34px 30px 30px;box-sizing:border-box;box-shadow:0 1px 2px rgba(15,23,42,.12),0 12px 28px -6px rgba(15,23,42,.28)}
           .code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:14.5px;line-height:1.8;overflow:hidden}
           .ln{display:flex;min-height:1.8em;align-items:center}
           .tk{white-space:pre;border-radius:3px;transition:background .25s ease}
