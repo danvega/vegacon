@@ -93,6 +93,16 @@ class SecurityTests {
 	}
 
 	@Test
+	void theNavIsTheSameOnEveryPage() {
+		// Before, only the speaker pages showed the avatar and "My submissions", so the nav jumped
+		for (String page : new String[] { "/", "/schedule", "/speakers", "/cfp", "/my/submissions", "/organizer" }) {
+			assertThat(mvc.get().uri(page).with(user("dvega").roles("ORGANIZER"))).as(page)
+				.bodyText()
+				.contains("/images/speakers/danvega-photo.png", ">Dashboard<", ">My submissions<", "Log out");
+		}
+	}
+
+	@Test
 	void theDemoUsersCanLogIn() {
 		// The organizer lands on their dashboard, everyone else on the home page
 		assertThat(mvc.perform(formLogin().user("dvega").password("dvega"))).hasStatus3xxRedirection()

@@ -7,7 +7,7 @@
 !{var form = page.form();}
 !{var titleProblem = page.problem("title");}
 !{var descriptionProblem = page.problem("description");}
-@template.layout.page(title = "Submit a talk · " + page.conference().name(), active = "cfp", me = page.me(), content = @`
+@template.layout.page(title = "Submit a talk · " + page.conference().name(), active = "cfp", content = @`
 <main class="wrap form-page">
     <div class="form-main">
         <div class="form-intro">

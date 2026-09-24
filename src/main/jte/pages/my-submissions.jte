@@ -6,7 +6,7 @@
 @param Speaker me
 @param List<Submission> submissions
 @param String submitted = null
-@template.layout.page(title = "My submissions · " + conference.name(), active = "mine", me = me, content = @`
+@template.layout.page(title = "My submissions · " + conference.name(), active = "mine", content = @`
 <main class="wrap form-page">
     <div class="form-main">
         <div class="form-intro">

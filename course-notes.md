@@ -233,6 +233,7 @@ Newest notes go at the bottom of each section.
 - **What:** Spring Security checks a CSRF token on every POST. Thymeleaf adds the hidden field to forms and knows who's logged in on its own. JTE doesn't.
 - **First try:** a `@ControllerAdvice` put the token in the model, and every page passed it to the layout as a param. That's a lot of plumbing for one hidden field.
 - **Fix:** JTE templates are plain Java, so `CurrentRequest` is a small helper they can call: `CurrentRequest.username()` and `CurrentRequest.csrf()`. A `tags/csrf.jte` tag renders the hidden field, and the layout shows "Log in" or "Log out" on every page with no params. Logging out is a POST too, so the button is a small form.
+- **Then the nav jumped:** the avatar and "My submissions" only showed on pages that passed the speaker to the layout. Now `CurrentUserInterceptor`, a `HandlerInterceptor`, looks up the logged-in user's speaker profile once per request and stores it as a request attribute, and `CurrentRequest.user()` reads it. Every page gets the same nav with no params. `SecurityTests.theNavIsTheSameOnEveryPage` keeps it that way.
 - **Show:** submit the form without the token and get a 403.
 
 ### Our own login page

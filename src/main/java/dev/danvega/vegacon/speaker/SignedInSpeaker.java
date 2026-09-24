@@ -1,7 +1,9 @@
 package dev.danvega.vegacon.speaker;
 
 import java.util.Map;
+import java.util.Optional;
 
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
@@ -22,13 +24,17 @@ public class SignedInSpeaker {
 	}
 
 	public Speaker get() {
+		return find().orElseThrow(() -> new IllegalStateException("The logged-in user has no speaker profile"));
+	}
+
+	/** The logged-in user's speaker profile, if they have one. Empty for visitors and attendees. */
+	public Optional<Speaker> find() {
 		var authentication = SecurityContextHolder.getContext().getAuthentication();
-		if (authentication == null) {
-			throw new IllegalStateException("No one is logged in");
+		if (authentication == null || authentication instanceof AnonymousAuthenticationToken) {
+			return Optional.empty();
 		}
 		String username = authentication.getName();
-		return speakers.findByGithubUsername(GITHUB_USERNAMES.getOrDefault(username, username))
-			.orElseThrow(() -> new IllegalStateException("Login " + username + " has no speaker profile"));
+		return speakers.findByGithubUsername(GITHUB_USERNAMES.getOrDefault(username, username));
 	}
 
 }

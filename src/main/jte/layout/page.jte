@@ -1,13 +1,12 @@
 @import dev.danvega.vegacon.security.CurrentRequest
-@import dev.danvega.vegacon.speaker.Speaker
 @import gg.jte.Content
 @param String title
 @param String active = ""
-@param Speaker me = null
 @param Content content
-!{var username = CurrentRequest.username();}
+<%-- Worked out once per request by CurrentUserInterceptor, so the nav is the same on every page --%>
+!{var user = CurrentRequest.user();}
 !{var account = @`
-    @if(username == null)
+    @if(user == null)
         <a href="/login" aria-current="${active.equals("login") ? "page" : null}">Log in</a>
     @else
         <form class="logout" method="post" action="/logout">
@@ -23,10 +22,10 @@
     @if(CurrentRequest.hasRole("ORGANIZER"))
         <a href="/organizer" aria-current="${active.equals("organizer") ? "page" : null}">Dashboard</a>
     @endif
-    @if(me == null)
-        <a href="/#tickets">Tickets</a>
-    @else
+    @if(user != null && user.speaker())
         <a href="/my/submissions" aria-current="${active.equals("mine") ? "page" : null}">My submissions</a>
+    @else
+        <a href="/#tickets">Tickets</a>
     @endif
 `;}
 <!DOCTYPE html>
@@ -50,13 +49,14 @@
         </a>
         <nav class="nav-links" aria-label="Main">
             ${links}
-            @if(me != null)
-                <span class="me">@template.tags.avatar(speaker = me)${me.githubUsername()}</span>
-            @elseif(username != null)
-                <span class="me">${username}</span>
+            @if(user != null)
+                <span class="me">
+                    <span class="avatar" aria-hidden="true">@if(user.avatarUrl() != null)<img src="${user.avatarUrl()}" alt="">@else${user.initials()}@endif</span>
+                    ${user.name()}
+                </span>
             @endif
             ${account}
-            @if(username == null)
+            @if(user == null)
                 <a class="btn btn-dark btn-small" href="/tickets">Get a ticket</a>
             @endif
         </nav>
