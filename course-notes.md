@@ -224,7 +224,7 @@ Newest notes go at the bottom of each section.
 - **What:** `SecurityConfig` has one `SecurityFilterChain`. It opens the public site (pages, CSS, images, the schedule API), then locks the rest by role, and ends with `anyRequest().authenticated()`, so anything new is locked until you open it.
 - **Roles:** `SPEAKER` for the call for papers, `ATTENDEE` for tickets, `ORGANIZER` for `/organizer`.
 - **Role hierarchy:** a `RoleHierarchy` bean, `RoleHierarchyImpl.withDefaultRolePrefix().role("ORGANIZER").implies("SPEAKER", "ATTENDEE")`, lets an organizer through every `hasRole("SPEAKER")` and `hasRole("ATTENDEE")` rule with no other changes. Show `dvega` getting a 403 on `/cfp`, add the bean, and the page opens.
-- **Demo users:** in memory, one per role: `dvega` / `dvega` (organizer), `ntschutta` / `ntschutta` (speaker, Nate Schutta), `jordan` / `jordan` (attendee). Passwords go through `PasswordEncoderFactories.createDelegatingPasswordEncoder()`, so they're stored as `{bcrypt}...` even in a demo.
+- **Demo users:** in memory, one per role: `dvega` / `dvega` (organizer), `lenak` / `lenak` (speaker, Lena Kowalski), `jordan` / `jordan` (attendee). Passwords go through `PasswordEncoderFactories.createDelegatingPasswordEncoder()`, so they're stored as `{bcrypt}...` even in a demo.
 - **Who is logged in:** a speaker logs in with their GitHub username. `SignedInSpeaker` reads it from the `SecurityContext` and finds the speaker profile. The `vegacon.signed-in-as` placeholder is gone.
 
 ### CSRF and "who's logged in" with JTE
@@ -239,6 +239,12 @@ Newest notes go at the bottom of each section.
 - **What:** `formLogin(form -> form.loginPage("/login").permitAll())` swaps Spring's default page for ours. A plain controller shows `pages/login.jte`. Spring Security still does the login itself: the form posts to `/login`, and a failure comes back as `/login?error`.
 - **Show:** click "Get a ticket" while logged out. You land on the login page, and after logging in as `jordan` you're sent back to `/tickets`. The `?continue` in that URL is Spring Security returning you to the saved request.
 - **Test gotcha:** MockMvc doesn't turn a bare `?error` into a request parameter, so the test sends `.param("error", "")`.
+
+### Secure by default includes your JavaScript
+
+- **What:** the home page's animated code card lives in `static/js/vegacon-code-card.js`. The security rules opened `/css/**` and `/images/**`, but not `/js/**`, so the script would have needed a login.
+- **Show:** every new kind of static file needs its own `permitAll()` line. That's secure by default working as intended.
+- **Also:** the card wraps the old plain `<pre>`, so the page still shows the code if the script doesn't load. The card reads the city, dates, and CFP state from attributes the template fills in from the database, so it never shows OPEN next to a closed CFP.
 
 ### Testing security
 

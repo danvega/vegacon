@@ -24,7 +24,8 @@ class SecurityTests {
 
 	@Test
 	void thePublicSiteIsOpenToEveryone() {
-		for (String page : new String[] { "/", "/schedule", "/speakers", "/contact", "/css/vegacon.css" }) {
+		for (String page : new String[] { "/", "/schedule", "/speakers", "/contact", "/css/vegacon.css",
+				"/js/vegacon-code-card.js" }) {
 			assertThat(mvc.get().uri(page)).as(page).hasStatusOk();
 		}
 		assertThat(mvc.get().uri("/api/v2/schedule")).hasStatusOk();
@@ -40,7 +41,7 @@ class SecurityTests {
 
 	@Test
 	void speakersAndOrganizersCanUseTheCallForPapers() {
-		assertThat(mvc.get().uri("/cfp").with(user("ntschutta").roles("SPEAKER"))).hasStatusOk();
+		assertThat(mvc.get().uri("/cfp").with(user("lenak").roles("SPEAKER"))).hasStatusOk();
 		assertThat(mvc.get().uri("/cfp").with(user("jordan").roles("ATTENDEE"))).hasStatus(HttpStatus.FORBIDDEN);
 		// The organizer can do everything a speaker can, as Dan's speaker profile
 		assertThat(mvc.get().uri("/cfp").with(user("dvega").roles("ORGANIZER"))).hasStatusOk()
@@ -50,7 +51,7 @@ class SecurityTests {
 
 	@Test
 	void onlyOrganizersGetIntoTheOrganizerArea() {
-		assertThat(mvc.get().uri("/organizer").with(user("ntschutta").roles("SPEAKER")))
+		assertThat(mvc.get().uri("/organizer").with(user("lenak").roles("SPEAKER")))
 			.hasStatus(HttpStatus.FORBIDDEN);
 		// Allowed in, but there's no organizer page yet
 		assertThat(mvc.get().uri("/organizer").with(user("dvega").roles("ORGANIZER"))).hasStatus(HttpStatus.NOT_FOUND);
@@ -58,7 +59,7 @@ class SecurityTests {
 
 	@Test
 	void aPostWithoutACsrfTokenIsRejected() {
-		assertThat(mvc.post().uri("/cfp").with(user("ntschutta").roles("SPEAKER")).param("title", "x"))
+		assertThat(mvc.post().uri("/cfp").with(user("lenak").roles("SPEAKER")).param("title", "x"))
 			.hasStatus(HttpStatus.FORBIDDEN);
 	}
 
@@ -66,7 +67,7 @@ class SecurityTests {
 	void theLoginPageIsOursAndOpenToEveryone() {
 		assertThat(mvc.get().uri("/login")).hasStatusOk()
 			.bodyText()
-			.contains("Log in", "Demo logins", "ntschutta", "name=\"_csrf\"");
+			.contains("Log in", "Demo logins", "lenak", "name=\"_csrf\"");
 		assertThat(mvc.get().uri("/login").param("error", "")).hasStatusOk()
 			.bodyText()
 			.contains("That username and password don't match");
@@ -78,8 +79,8 @@ class SecurityTests {
 		assertThat(mvc.get().uri("/tickets").with(user("jordan").roles("ATTENDEE"))).hasStatusOk()
 			.bodyText()
 			.contains("There's no ticket to buy", "Thanks for stopping by, jordan", "https://www.youtube.com/@danvega",
-					"https://github.com/danvega", "https://docs.spring.io/spring-boot/");
-		assertThat(mvc.get().uri("/tickets").with(user("ntschutta").roles("SPEAKER")))
+					"https://github.com/danvega/vegacon", "https://docs.spring.io/spring-boot/");
+		assertThat(mvc.get().uri("/tickets").with(user("lenak").roles("SPEAKER")))
 			.hasStatus(HttpStatus.FORBIDDEN);
 		assertThat(mvc.get().uri("/tickets").with(user("dvega").roles("ORGANIZER"))).hasStatusOk();
 	}
@@ -96,7 +97,7 @@ class SecurityTests {
 	void theDemoUsersCanLogIn() {
 		assertThat(mvc.perform(formLogin().user("dvega").password("dvega"))).hasStatus3xxRedirection()
 			.hasRedirectedUrl("/");
-		assertThat(mvc.perform(formLogin().user("ntschutta").password("ntschutta"))).hasRedirectedUrl("/");
+		assertThat(mvc.perform(formLogin().user("lenak").password("lenak"))).hasRedirectedUrl("/");
 		assertThat(mvc.perform(formLogin().user("jordan").password("jordan"))).hasRedirectedUrl("/");
 		assertThat(mvc.perform(formLogin().user("dvega").password("wrong"))).hasRedirectedUrl("/login?error");
 	}

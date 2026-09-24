@@ -19,13 +19,9 @@ import org.springframework.validation.annotation.Validated;
  */
 @Validated
 @ConfigurationProperties("vegacon")
-public record VegaconProperties(@NotNull @Valid Cfp cfp, @NotEmpty List<@Valid Room> rooms, @NotNull @Valid Links links) {
+public record VegaconProperties(@NotNull @Valid Cfp cfp, @NotEmpty List<@Valid Room> rooms) {
 
 	public record Cfp(@Min(1) int maxSubmissionsPerSpeaker, @Min(0) int closingSoonDays) {
-	}
-
-	/** Where the tickets page sends people: the video course and the code. */
-	public record Links(@NotBlank String course, @NotBlank String repo) {
 	}
 
 	public record Room(@NotBlank String name, @Positive int seats) {

@@ -18,11 +18,13 @@ The earlier GitHub avatars remain available as originals:
 
 Retrieved September 24, 2026. Bios reference their public profiles and [Fundamentals of Software Engineering](https://www.danvega.dev/books/fundamentals-of-software-engineering). The keynote abstract is original demo copy.
 
-The opening slot now belongs to their joint keynote. Maren's former keynote submission remains in the sample data without a scheduled session, preserving the demo account's existing submissions. `coSpeakers` in the JSON lists additional presenters by GitHub username; the primary `speaker` continues to own the submission.
+Their joint keynote opens Wednesday. Maren's keynote closes it, at 4:15 PM. `coSpeakers` in the JSON lists additional presenters by GitHub username; the primary `speaker` continues to own the submission.
 
 ## Generated portraits
 
-The app serves the optimized square JPEGs from `src/main/resources/static/images/speakers/`. `V3__speaker_portraits.sql` assigns them to the sample profiles without replacing custom avatars.
+The app serves the optimized square JPEGs from `src/main/resources/static/images/speakers/`. Image paths are recorded in `data/vegacon-2027.json` and its generated SQL equivalent, `db/seed/R__seed_vegacon_2027.sql`.
+
+Six additional fictional portraits for Olu Adeyemi, Marta Nowak, Diego Alvarez, Freya Nilsen, Samir Haddad, and Grace Liu are documented in [additional-portraits.md](additional-portraits.md), including the complete prompts and saved asset paths.
 
 ## Final prompt set
 

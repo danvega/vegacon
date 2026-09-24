@@ -30,7 +30,7 @@ class SecurityConfig {
 	SecurityFilterChain securityFilterChain(HttpSecurity http) {
 		http.authorizeHttpRequests(requests -> requests
 			// The public site: anyone can read it
-			.requestMatchers("/css/**", "/images/**", "/favicon.svg", "/error").permitAll()
+			.requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.svg", "/error").permitAll()
 			.requestMatchers(HttpMethod.GET, "/", "/schedule", "/speakers", "/speakers/*", "/talks/*",
 					"/code-of-conduct", "/contact", "/sponsorship")
 			.permitAll()
@@ -65,7 +65,7 @@ class SecurityConfig {
 		return new InMemoryUserDetailsManager(
 				User.withUsername("dvega").password(encoder.encode("dvega")).roles("ORGANIZER").build(),
 				// A speaker logs in with their GitHub username, which links them to their speaker profile
-				User.withUsername("ntschutta").password(encoder.encode("ntschutta")).roles("SPEAKER").build(),
+				User.withUsername("lenak").password(encoder.encode("lenak")).roles("SPEAKER").build(),
 				User.withUsername("jordan").password(encoder.encode("jordan")).roles("ATTENDEE").build());
 	}
 

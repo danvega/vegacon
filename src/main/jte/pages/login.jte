@@ -37,7 +37,7 @@
             <h2>Demo logins</h2>
             <p>VegaCon is a demo, so these accounts are open to everyone.</p>
             <dl>
-                <div><dt>Speaker</dt><dd><code>ntschutta</code> / <code>ntschutta</code></dd><dd class="what">Submit talks to the call for papers</dd></div>
+                <div><dt>Speaker</dt><dd><code>lenak</code> / <code>lenak</code></dd><dd class="what">Submit talks to the call for papers</dd></div>
                 <div><dt>Attendee</dt><dd><code>jordan</code> / <code>jordan</code></dd><dd class="what">Get a ticket</dd></div>
                 <div><dt>Organizer</dt><dd><code>dvega</code> / <code>dvega</code></dd><dd class="what">Run the conference, plus everything speakers and attendees can do</dd></div>
             </dl>

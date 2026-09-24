@@ -187,6 +187,15 @@ h2 { font-size: 34px; font-weight: 700; }
 .hero-copy p { font-size: 22px; line-height: 1.4; margin: 0; }
 .hero-actions { display: flex; gap: 14px; margin-top: 10px; }
 .hero .code { font-size: 16px; font-weight: 400; padding: 28px 32px; }
+.hero-card { display: block; width: 100%; }
+
+/* The CFP badge glows while the code card prints OPEN */
+.pill { transition: box-shadow .5s ease, transform .5s cubic-bezier(.3, 1.6, .5, 1); }
+.pill.on { box-shadow: 0 0 0 6px rgba(34, 197, 94, .22); transform: scale(1.04); }
+@media (prefers-reduced-motion: reduce) {
+  .pill { transition: none; }
+  .pill.on { transform: none; }
+}
 
 .speakers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
 .speaker { display: grid; gap: 8px; align-content: start; color: var(--ink); text-decoration: none; }

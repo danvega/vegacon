@@ -26,10 +26,6 @@ vegacon:
   cfp:
     max-submissions-per-speaker: 3
     closing-soon-days: 7
-  # The tickets page points here. Update these when the course and repo are published.
-  links:
-    course: https://www.youtube.com/@danvega
-    repo: https://github.com/danvega
   # Rooms in schedule column order
   rooms:
     - name: Main Hall

@@ -17,8 +17,7 @@ class VegaconPropertiesTests {
 		.withConfiguration(AutoConfigurations.of(ValidationAutoConfiguration.class))
 		.withUserConfiguration(Config.class)
 		.withPropertyValues("vegacon.cfp.closing-soon-days=7", "vegacon.rooms[0].name=Main Hall",
-				"vegacon.rooms[0].seats=1200", "vegacon.links.course=https://example.com/course",
-				"vegacon.links.repo=https://example.com/repo");
+				"vegacon.rooms[0].seats=1200");
 
 	@Test
 	void goodSettingsStart() {

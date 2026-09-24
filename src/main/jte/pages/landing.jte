@@ -5,7 +5,7 @@
 <main class="wrap">
     <section class="hero">
         <div class="hero-copy">
-            <span class="pill pill-${page.cfp().style()}">${page.cfp().text()}</span>
+            <span class="pill pill-${page.cfp().style()}" id="cfp-badge">${page.cfp().text()}</span>
             <h1 class="display">${c.name()}</h1>
             <p>The conference for Spring and Java developers.<br>${page.dates()}, ${c.venue()}, ${c.city()}.</p>
             <div class="hero-actions">
@@ -13,6 +13,10 @@
                 <a class="btn" href="/cfp">Submit a talk</a>
             </div>
         </div>
+        <%-- The animated card types this record out. The plain <pre> inside is what shows
+             until the script loads, or if it never does. --%>
+        <vegacon-code-card class="hero-card" city="${c.city()}" from="${c.startsOn().toString()}" to="${c.endsOn().toString()}"
+                           cfp="${page.cfp().cfp().name()}">
         <pre class="code"><span class="record"><span class="c">// vegacon.dev</span>
 <span class="k">public record</span> <span class="t">VegaCon</span>(
   String city,
@@ -26,7 +30,14 @@
   <span class="s">${c.startsOn().toString()}</span>, <span class="s">${c.endsOn().toString()}</span>,
   <span class="ok">Cfp.${page.cfp().cfp().name()}</span>
 );</pre>
+        </vegacon-code-card>
     </section>
+    <script src="/js/vegacon-code-card.js" defer></script>
+    <script>
+        // The card fires cfp-open when jshell prints OPEN. Glow the CFP badge while it shows.
+        document.addEventListener('cfp-open', e =>
+            document.getElementById('cfp-badge')?.classList.toggle('on', e.detail.open));
+    </script>
 
     <section class="section" aria-labelledby="speakers">
         <div class="section-head">

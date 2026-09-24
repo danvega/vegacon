@@ -34,12 +34,12 @@ values ('Maren Albrecht', 'maren-albrecht@example.com', 'Staff Engineer', 'North
        ('Noah Becker', 'noah-becker@example.com', 'Backend Engineer', 'Kestrel Cloud', 'Noah likes event logs more than most people do.', 'noah-becker', '/images/speakers/noah-becker.jpg'),
        ('Nate Schutta', 'ntschutta@example.com', 'Software Architect & Author', null, 'Nate Schutta is a software architect, Java Champion, and co-author of Fundamentals of Software Engineering. His work focuses on architecture, developer happiness, and building usable applications.', 'ntschutta', '/images/speakers/ntschutta-portrait.jpg'),
        ('Dan Vega', 'danvega@example.com', 'Developer Advocate & Author', null, 'Dan Vega is a developer advocate, educator, and co-author of Fundamentals of Software Engineering. Based in Cleveland, he shares practical lessons on Java, Spring, and building software with AI.', 'danvega', '/images/speakers/danvega-photo.png'),
-       ('Olu Adeyemi', 'olu-adeyemi@example.com', 'Platform Engineer', 'Brightpath', 'Olu runs the internal platform at Brightpath and turned on null checks for 40 services.', 'olu-adeyemi', null),
-       ('Marta Nowak', 'marta-nowak@example.com', 'Principal Developer', 'Ledgerly', 'Marta designs the public APIs at Ledgerly and has retired three API versions without a single angry email.', 'marta-nowak', null),
-       ('Diego Alvarez', 'diego-alvarez@example.com', 'Staff Engineer', 'Kestrel Cloud', 'Diego chases latency for a living and keeps a profiler open at all times.', 'diego-alvarez', null),
-       ('Freya Nilsen', 'freya-nilsen@example.com', 'Developer Advocate', 'Tidebase', 'Freya helps Java teams build AI features that call the code they already have.', 'freya-nilsen', null),
-       ('Samir Haddad', 'samir-haddad@example.com', 'Security Architect', 'Fjord Pay', 'Samir reviews every login page at Fjord Pay and likes secure defaults.', 'samir-haddad', null),
-       ('Grace Liu', 'grace-liu@example.com', 'Engineering Lead', 'Quarkline', 'Grace leads the team that moved Quarkline''s order service to structured concurrency.', 'grace-liu', null);
+       ('Olu Adeyemi', 'olu-adeyemi@example.com', 'Platform Engineer', 'Brightpath', 'Olu runs the internal platform at Brightpath and turned on null checks for 40 services.', 'olu-adeyemi', '/images/speakers/olu-adeyemi.jpg'),
+       ('Marta Nowak', 'marta-nowak@example.com', 'Principal Developer', 'Ledgerly', 'Marta designs the public APIs at Ledgerly and has retired three API versions without a single angry email.', 'marta-nowak', '/images/speakers/marta-nowak.jpg'),
+       ('Diego Alvarez', 'diego-alvarez@example.com', 'Staff Engineer', 'Kestrel Cloud', 'Diego chases latency for a living and keeps a profiler open at all times.', 'diego-alvarez', '/images/speakers/diego-alvarez.jpg'),
+       ('Freya Nilsen', 'freya-nilsen@example.com', 'Developer Advocate', 'Tidebase', 'Freya helps Java teams build AI features that call the code they already have.', 'freya-nilsen', '/images/speakers/freya-nilsen.jpg'),
+       ('Samir Haddad', 'samir-haddad@example.com', 'Security Architect', 'Fjord Pay', 'Samir reviews every login page at Fjord Pay and likes secure defaults.', 'samir-haddad', '/images/speakers/samir-haddad.jpg'),
+       ('Grace Liu', 'grace-liu@example.com', 'Engineering Lead', 'Quarkline', 'Grace leads the team that moved Quarkline''s order service to structured concurrency.', 'grace-liu', '/images/speakers/grace-liu.jpg');
 
 insert into submission (conference_id, speaker_id, title, description, level, format, track, status, submitted_at)
 select c.id, s.id, v.title, v.description, v.level, v.format, v.track, v.status, v.submitted_at::timestamptz

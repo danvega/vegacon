@@ -69,11 +69,15 @@ class VegaconWebTests {
 
 	Long nate;
 
+	/** The demo speaker login, lenak. */
+	Long lena;
+
 	@BeforeEach
 	void setUp() {
 		conferenceId = conferences.findFirstByOrderByStartsOnDesc().orElseThrow().id();
 		maren = speakers.findByGithubUsername("maren-albrecht").orElseThrow().id();
 		nate = speakers.findByGithubUsername("ntschutta").orElseThrow().id();
+		lena = speakers.findByGithubUsername("lena-kowalski").orElseThrow().id();
 	}
 
 	@Test
@@ -82,6 +86,16 @@ class VegaconWebTests {
 			.bodyText()
 			.contains("VegaCon 2027", "June 8–10, Lakeside Hall, Cleveland, OH", "CFP open until Feb 15, 2027", "Nate Schutta", "Dan Vega",
 					"Cfp.OPEN", "All 23 speakers");
+	}
+
+	@Test
+	void theCodeCardAnimatesTheRealConferenceData() {
+		assertThat(mvc.get().uri("/")).hasStatusOk()
+			.bodyText()
+			.contains("<vegacon-code-card", "city=\"Cleveland, OH\"", "from=\"2027-06-08\"", "to=\"2027-06-10\"",
+					"cfp=\"OPEN\"", "/js/vegacon-code-card.js", "id=\"cfp-badge\"")
+			// Without JavaScript, the plain code block inside the card still shows
+			.contains("<pre class=\"code\">");
 	}
 
 	@Test
@@ -216,7 +230,7 @@ class VegaconWebTests {
 
 	@Test
 	void thirdSubmissionIsTheLimit() {
-		// Nate already has his keynote in the seed data, so two more go through.
+		// Lena already has talks in the seed data. Fill up to the limit, then one more.
 		long before = mine();
 		for (long n = before; n < 3; n++) {
 			assertThat(submit("Talk " + (n + 1), LONG_ENOUGH, "SPRING", "TALK")).hasStatus3xxRedirection();
@@ -231,7 +245,7 @@ class VegaconWebTests {
 	void talkSentAfterTheCfpClosesIsRejected() {
 		closeCfp();
 		long before = mine();
-		assertThat(mvc.get().uri("/cfp").with(nate())).hasStatusOk().bodyText().contains("CFP closed", "Submissions are closed");
+		assertThat(mvc.get().uri("/cfp").with(lena())).hasStatusOk().bodyText().contains("CFP closed", "Submissions are closed");
 		assertThat(submit("Too late", LONG_ENOUGH, "JAVA", "TALK")).hasStatus(HttpStatus.CONFLICT)
 			.bodyText()
 			.contains("CFP_CLOSED");
@@ -241,7 +255,7 @@ class VegaconWebTests {
 	private MvcTestResult submit(String title, String description, String track, String format) {
 		return mvc.post()
 			.uri("/cfp")
-			.with(nate())
+			.with(lena())
 			.with(csrf())
 			.param("title", title)
 			.param("description", description)
@@ -255,13 +269,13 @@ class VegaconWebTests {
 		return submissions.findAll().stream().filter(s -> s.title().equals(title)).findFirst().orElseThrow().id();
 	}
 
-	/** Nate logs in with his GitHub username, which links him to his speaker profile. */
-	private static RequestPostProcessor nate() {
-		return user("ntschutta").roles("SPEAKER");
+	/** Lena, the demo speaker. Her login, lenak, links to her speaker profile. */
+	private static RequestPostProcessor lena() {
+		return user("lenak").roles("SPEAKER");
 	}
 
 	private long mine() {
-		return submissions.findByConferenceIdAndSpeakerIdOrderBySubmittedAtDesc(conferenceId, nate).size();
+		return submissions.findByConferenceIdAndSpeakerIdOrderBySubmittedAtDesc(conferenceId, lena).size();
 	}
 
 	private void closeCfp() {

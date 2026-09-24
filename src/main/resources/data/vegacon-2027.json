@@ -177,7 +177,8 @@
       "jobTitle": "Platform Engineer",
       "company": "Brightpath",
       "bio": "Olu runs the internal platform at Brightpath and turned on null checks for 40 services.",
-      "githubUsername": "olu-adeyemi"
+      "githubUsername": "olu-adeyemi",
+      "avatarUrl": "/images/speakers/olu-adeyemi.jpg"
     },
     {
       "name": "Marta Nowak",
@@ -185,7 +186,8 @@
       "jobTitle": "Principal Developer",
       "company": "Ledgerly",
       "bio": "Marta designs the public APIs at Ledgerly and has retired three API versions without a single angry email.",
-      "githubUsername": "marta-nowak"
+      "githubUsername": "marta-nowak",
+      "avatarUrl": "/images/speakers/marta-nowak.jpg"
     },
     {
       "name": "Diego Alvarez",
@@ -193,7 +195,8 @@
       "jobTitle": "Staff Engineer",
       "company": "Kestrel Cloud",
       "bio": "Diego chases latency for a living and keeps a profiler open at all times.",
-      "githubUsername": "diego-alvarez"
+      "githubUsername": "diego-alvarez",
+      "avatarUrl": "/images/speakers/diego-alvarez.jpg"
     },
     {
       "name": "Freya Nilsen",
@@ -201,7 +204,8 @@
       "jobTitle": "Developer Advocate",
       "company": "Tidebase",
       "bio": "Freya helps Java teams build AI features that call the code they already have.",
-      "githubUsername": "freya-nilsen"
+      "githubUsername": "freya-nilsen",
+      "avatarUrl": "/images/speakers/freya-nilsen.jpg"
     },
     {
       "name": "Samir Haddad",
@@ -209,7 +213,8 @@
       "jobTitle": "Security Architect",
       "company": "Fjord Pay",
       "bio": "Samir reviews every login page at Fjord Pay and likes secure defaults.",
-      "githubUsername": "samir-haddad"
+      "githubUsername": "samir-haddad",
+      "avatarUrl": "/images/speakers/samir-haddad.jpg"
     },
     {
       "name": "Grace Liu",
@@ -217,7 +222,8 @@
       "jobTitle": "Engineering Lead",
       "company": "Quarkline",
       "bio": "Grace leads the team that moved Quarkline's order service to structured concurrency.",
-      "githubUsername": "grace-liu"
+      "githubUsername": "grace-liu",
+      "avatarUrl": "/images/speakers/grace-liu.jpg"
     }
   ],
   "talks": [

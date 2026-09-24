@@ -1,5 +1,3 @@
-@import dev.danvega.vegacon.VegaconProperties.Links
-@param Links links
 @param String username = null
 @template.layout.page(title = "Tickets · VegaCon", content = @`
 <main class="wrap form-page">
@@ -15,11 +13,11 @@
         </div>
 
         <div class="next-steps">
-            <a class="next-step" href="${links.course()}">
+            <a class="next-step" href="https://www.youtube.com/@danvega">
                 <strong>Watch the course</strong>
                 <span>See VegaCon built from start.spring.io to a secured app, one Spring Boot 4 feature at a time.</span>
             </a>
-            <a class="next-step" href="${links.repo()}">
+            <a class="next-step" href="https://github.com/danvega/vegacon">
                 <strong>Get the code</strong>
                 <span>Everything on this site is in the repo: the JTE templates, the security setup, and the tests.</span>
             </a>
