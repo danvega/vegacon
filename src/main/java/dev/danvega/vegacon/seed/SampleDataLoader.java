@@ -14,12 +14,16 @@ import dev.danvega.vegacon.schedule.ScheduleBreak;
 import dev.danvega.vegacon.schedule.ScheduleBreakRepository;
 import dev.danvega.vegacon.schedule.Session;
 import dev.danvega.vegacon.schedule.SessionRepository;
+import dev.danvega.vegacon.schedule.CoSpeaker;
+import dev.danvega.vegacon.schedule.CoSpeakerRepository;
 import dev.danvega.vegacon.speaker.Speaker;
 import dev.danvega.vegacon.speaker.SpeakerRepository;
 import dev.danvega.vegacon.submission.Submission;
 import dev.danvega.vegacon.submission.SubmissionRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validator;
 import tools.jackson.databind.json.JsonMapper;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -38,6 +42,8 @@ class SampleDataLoader implements CommandLineRunner {
 
 	private final JsonMapper jsonMapper;
 
+	private final Validator validator;
+
 	private final Resource file;
 
 	private final ConferenceRepository conferences;
@@ -50,16 +56,20 @@ class SampleDataLoader implements CommandLineRunner {
 
 	private final ScheduleBreakRepository breaks;
 
-	SampleDataLoader(JsonMapper jsonMapper, @Value("classpath:data/vegacon-2027.json") Resource file,
+	private final CoSpeakerRepository coSpeakers;
+
+	SampleDataLoader(JsonMapper jsonMapper, Validator validator, @Value("classpath:data/vegacon-2027.json") Resource file,
 			ConferenceRepository conferences, SpeakerRepository speakers, SubmissionRepository submissions,
-			SessionRepository sessions, ScheduleBreakRepository breaks) {
+			SessionRepository sessions, ScheduleBreakRepository breaks, CoSpeakerRepository coSpeakers) {
 		this.jsonMapper = jsonMapper;
+		this.validator = validator;
 		this.file = file;
 		this.conferences = conferences;
 		this.speakers = speakers;
 		this.submissions = submissions;
 		this.sessions = sessions;
 		this.breaks = breaks;
+		this.coSpeakers = coSpeakers;
 	}
 
 	@Override
@@ -72,6 +82,13 @@ class SampleDataLoader implements CommandLineRunner {
 
 		// The auto-configured JsonMapper already knows java.time. No modules to register.
 		SampleData data = jsonMapper.readValue(file.getInputStream(), SampleData.class);
+
+		// Check the file with the same Bean Validation annotations the app uses elsewhere,
+		// before anything is saved. A missing title fails here, not halfway through the load.
+		var violations = validator.validate(data);
+		if (!violations.isEmpty()) {
+			throw new ConstraintViolationException(file.getFilename() + " has problems", violations);
+		}
 
 		var c = data.conference();
 		ZoneId zone = ZoneId.of(c.timeZone());
@@ -95,6 +112,18 @@ class SampleDataLoader implements CommandLineRunner {
 			Submission submission = submissions.save(new Submission(null, conference.requireId(), speaker.requireId(),
 					t.title(), t.description(), t.level(), t.format(), t.track(), t.status(),
 					instant(t.submittedAt(), zone)));
+			var additional = t.coSpeakers();
+			if (additional != null) {
+				for (String username : additional.stream().distinct().toList()) {
+					Speaker coSpeaker = byUsername.get(username);
+					if (coSpeaker == null) {
+						throw new IllegalStateException("Unknown co-speaker \"" + username + "\" on talk \"" + t.title() + "\"");
+					}
+					if (!coSpeaker.requireId().equals(speaker.requireId())) {
+						coSpeakers.save(new CoSpeaker(null, submission.requireId(), coSpeaker.requireId()));
+					}
+				}
+			}
 			var slot = t.session();
 			if (slot != null) {
 				sessions.save(new Session(null, conference.requireId(), submission.requireId(), slot.room(),

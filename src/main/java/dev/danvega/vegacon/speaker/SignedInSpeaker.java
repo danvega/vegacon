@@ -1,28 +1,34 @@
 package dev.danvega.vegacon.speaker;
 
-import dev.danvega.vegacon.VegaconProperties;
+import java.util.Map;
 
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 /**
- * Who is using the speaker pages. Until Spring Security arrives, this is the
- * speaker named by {@code vegacon.signed-in-as}.
+ * The speaker who is logged in. Speakers log in with their GitHub username, which
+ * links the login to their speaker profile.
  */
 @Component
 public class SignedInSpeaker {
 
+	/** Demo logins that aren't a GitHub username. The organizer, dvega, is Dan (danvega). */
+	private static final Map<String, String> GITHUB_USERNAMES = Map.of("dvega", "danvega");
+
 	private final SpeakerRepository speakers;
 
-	private final VegaconProperties properties;
-
-	SignedInSpeaker(SpeakerRepository speakers, VegaconProperties properties) {
+	SignedInSpeaker(SpeakerRepository speakers) {
 		this.speakers = speakers;
-		this.properties = properties;
 	}
 
 	public Speaker get() {
-		return speakers.findByGithubUsername(properties.signedInAs())
-			.orElseThrow(() -> new IllegalStateException("No speaker with GitHub username " + properties.signedInAs()));
+		var authentication = SecurityContextHolder.getContext().getAuthentication();
+		if (authentication == null) {
+			throw new IllegalStateException("No one is logged in");
+		}
+		String username = authentication.getName();
+		return speakers.findByGithubUsername(GITHUB_USERNAMES.getOrDefault(username, username))
+			.orElseThrow(() -> new IllegalStateException("Login " + username + " has no speaker profile"));
 	}
 
 }

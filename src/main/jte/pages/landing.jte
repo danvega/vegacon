@@ -9,7 +9,7 @@
             <h1 class="display">${c.name()}</h1>
             <p>The conference for Spring and Java developers.<br>${page.dates()}, ${c.venue()}, ${c.city()}.</p>
             <div class="hero-actions">
-                <a class="btn btn-primary" href="#tickets">Get a ticket · from $490</a>
+                <a class="btn btn-primary" href="/tickets">Get a ticket · from $490</a>
                 <a class="btn" href="/cfp">Submit a talk</a>
             </div>
         </div>
@@ -62,7 +62,7 @@
                 <h3>Early bird</h3>
                 <span class="price">$490</span>
                 <p>Both conference days, lunch, and the Wednesday evening party.</p>
-                <a class="btn btn-primary" href="#tickets">Buy early bird</a>
+                <a class="btn btn-primary" href="/tickets">Buy early bird</a>
             </div>
             <div class="ticket">
                 <span class="tag">From Feb 1</span>

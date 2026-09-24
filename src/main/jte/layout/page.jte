@@ -1,9 +1,21 @@
+@import dev.danvega.vegacon.security.CurrentRequest
 @import dev.danvega.vegacon.speaker.Speaker
 @import gg.jte.Content
 @param String title
 @param String active = ""
 @param Speaker me = null
 @param Content content
+!{var username = CurrentRequest.username();}
+!{var account = @`
+    @if(username == null)
+        <a href="/login" aria-current="${active.equals("login") ? "page" : null}">Log in</a>
+    @else
+        <form class="logout" method="post" action="/logout">
+            @template.tags.csrf()
+            <button class="btn btn-small" type="submit">Log out</button>
+        </form>
+    @endif
+`;}
 !{var links = @`
     <a href="/schedule" aria-current="${active.equals("schedule") ? "page" : null}">Schedule</a>
     <a href="/speakers" aria-current="${active.equals("speakers") ? "page" : null}">Speakers</a>
@@ -35,15 +47,19 @@
         </a>
         <nav class="nav-links" aria-label="Main">
             ${links}
-            @if(me == null)
-                <a class="btn btn-dark btn-small" href="/#tickets">Get a ticket</a>
-            @else
+            @if(me != null)
                 <span class="me">@template.tags.avatar(speaker = me)${me.githubUsername()}</span>
+            @elseif(username != null)
+                <span class="me">${username}</span>
+            @endif
+            ${account}
+            @if(username == null)
+                <a class="btn btn-dark btn-small" href="/tickets">Get a ticket</a>
             @endif
         </nav>
         <details class="menu">
             <summary>Menu</summary>
-            <nav aria-label="Main">${links}</nav>
+            <nav aria-label="Main">${links}${account}</nav>
         </details>
     </div>
 </header>
@@ -57,7 +73,6 @@ ${content}
             <a href="/code-of-conduct">Code of conduct</a>
             <a href="/contact">Contact</a>
             <a href="/sponsorship">Sponsorship</a>
-            <a href="#">Organizer login</a>
         </nav>
     </div>
 </footer>

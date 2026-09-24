@@ -69,8 +69,11 @@ Newest notes go at the bottom of each section.
 
 ### Keep sample data apart from the schema
 
-- **What:** Flyway only runs the schema in `db/migration` (the default location). The same sample data as SQL sits in `db/seed`, which nothing loads yet.
+- **What:** Flyway only runs the schema in `db/migration` (the default location). The same sample data as SQL sits in `db/seed/R__seed_vegacon_2027.sql`, which nothing loads yet.
 - **Show later:** seeding with Flyway as a second approach. Add `db/seed` to `spring.flyway.locations` and turn off the JSON loader.
+- **Why `R__` and not `V3__`:** version numbers are shared across every location. The old seed was `V2`, and when co-speakers added schema `V2__add_co_speakers.sql`, turning on the seed would have failed with "Found more than one migration with version 2". A repeatable migration has no version. Flyway runs it after all the versioned ones, and again whenever the file changes, so it starts with `truncate ... restart identity cascade`.
+- **Keeping two copies honest:** the JSON is the source of truth. `tools/generate-sql-seed.py` writes the SQL from it, and `SqlSeedTests` starts the app with `db/seed` turned on and compares every speaker, talk, session, co-speaker, and break with the JSON. Change one room in the SQL and the test names the talk and both rooms.
+- **Gotcha, again:** Maven doesn't delete old files from `target/classes`. The deleted `V2__seed_vegacon_2027.sql` was still there, and Flyway found two version 2s. `./mvnw clean` fixes it.
 - **Watch out when you do:** both approaches insert the same speakers, so switching on a database that already has data fails on duplicate emails. Switch on a fresh database: `docker compose down -v`, then start the app. Going the other way, Flyway only warns that the database is "newer than the latest available migration", and the JSON loader skips because data exists.
 
 ### Setting Flyway locations replaces the default
@@ -88,6 +91,12 @@ Newest notes go at the bottom of each section.
 
 - **What:** `V3__speaker_portraits.sql` set every speaker's `avatar_url` to `/images/speakers/<name>.jpg`. The images hadn't landed yet, so every avatar was a broken image.
 - **Why it matters:** data and files can get out of sync. The avatar template could fall back to initials when an image is missing.
+
+### One app stopping shouldn't stop the database for everyone
+
+- **What happened:** Dan's app in IntelliJ found Postgres already running and shared it. Seconds later another copy of the app shut down, and Boot's Docker Compose support ran `docker compose stop`, which is its default. Dan's app failed on startup with `FATAL: terminating connection due to administrator command`.
+- **Fix:** `spring.docker.compose.lifecycle-management: start-only`. Boot still starts Postgres if it isn't running, but never stops it. Stop it yourself with `docker compose stop` when you're done.
+- **Why it matters:** with DevTools, tests, and more than one app running, "start and stop" is the wrong default for a shared dev database.
 
 ### Give Postgres a named volume
 
@@ -202,6 +211,60 @@ Newest notes go at the bottom of each section.
 ### The client side
 
 - **What:** `RestClient.builder().apiVersionInserter(ApiVersionInserter.useHeader("API-Version")).defaultApiVersion(2)` sets the version once. Every request sends it. `MobileAppClientTests` runs a new app (version 2) and an old app (no version, gets the Sunset header) against the real server.
+
+## Security
+
+### Secure by default
+
+- **What:** add `spring-boot-starter-security` and nothing else. Every request now needs a login, even the CSS. Boot logs `Using generated security password: ...` for a user called `user`.
+- **Show:** in a browser, every page redirects to Spring's built-in "Please sign in" page. With curl you get a `401` instead, because curl doesn't ask for HTML, so Spring answers with HTTP Basic.
+
+### Open it up, one rule at a time
+
+- **What:** `SecurityConfig` has one `SecurityFilterChain`. It opens the public site (pages, CSS, images, the schedule API), then locks the rest by role, and ends with `anyRequest().authenticated()`, so anything new is locked until you open it.
+- **Roles:** `SPEAKER` for the call for papers, `ATTENDEE` for tickets, `ORGANIZER` for `/organizer`.
+- **Role hierarchy:** a `RoleHierarchy` bean, `RoleHierarchyImpl.withDefaultRolePrefix().role("ORGANIZER").implies("SPEAKER", "ATTENDEE")`, lets an organizer through every `hasRole("SPEAKER")` and `hasRole("ATTENDEE")` rule with no other changes. Show `dvega` getting a 403 on `/cfp`, add the bean, and the page opens.
+- **Demo users:** in memory, one per role: `dvega` / `dvega` (organizer), `ntschutta` / `ntschutta` (speaker, Nate Schutta), `jordan` / `jordan` (attendee). Passwords go through `PasswordEncoderFactories.createDelegatingPasswordEncoder()`, so they're stored as `{bcrypt}...` even in a demo.
+- **Who is logged in:** a speaker logs in with their GitHub username. `SignedInSpeaker` reads it from the `SecurityContext` and finds the speaker profile. The `vegacon.signed-in-as` placeholder is gone.
+
+### CSRF and "who's logged in" with JTE
+
+- **What:** Spring Security checks a CSRF token on every POST. Thymeleaf adds the hidden field to forms and knows who's logged in on its own. JTE doesn't.
+- **First try:** a `@ControllerAdvice` put the token in the model, and every page passed it to the layout as a param. That's a lot of plumbing for one hidden field.
+- **Fix:** JTE templates are plain Java, so `CurrentRequest` is a small helper they can call: `CurrentRequest.username()` and `CurrentRequest.csrf()`. A `tags/csrf.jte` tag renders the hidden field, and the layout shows "Log in" or "Log out" on every page with no params. Logging out is a POST too, so the button is a small form.
+- **Show:** submit the form without the token and get a 403.
+
+### Our own login page
+
+- **What:** `formLogin(form -> form.loginPage("/login").permitAll())` swaps Spring's default page for ours. A plain controller shows `pages/login.jte`. Spring Security still does the login itself: the form posts to `/login`, and a failure comes back as `/login?error`.
+- **Show:** click "Get a ticket" while logged out. You land on the login page, and after logging in as `jordan` you're sent back to `/tickets`. The `?continue` in that URL is Spring Security returning you to the saved request.
+- **Test gotcha:** MockMvc doesn't turn a bare `?error` into a request parameter, so the test sends `.param("error", "")`.
+
+### Testing security
+
+- `spring-boot-starter-security-test` adds `user("maren-albrecht").roles("SPEAKER")` and `csrf()` for MockMvc requests, and `formLogin().user(...).password(...)` to test a real login. `SecurityTests` checks each role against each area.
+
+## Validation and error handling
+
+### Problem details, but only for the API
+
+- **What:** Boot's switch `spring.mvc.problemdetails.enabled: true` turns errors into RFC 9457 problem details. It's global, so a browser asking for a missing speaker got `application/problem+json` instead of the 404 page.
+- **Fix:** `ApiExceptionHandler` extends `ResponseEntityExceptionHandler` with `@RestControllerAdvice(basePackageClasses = ...)`, so only the `api` package answers with problem details. Web pages keep `error.jte`.
+- **Gotcha:** a bad API version fails before Spring picks a controller, so a package-scoped advice never sees it. `ApiVersionErrors` is a global advice that handles only the API version exceptions: `{"detail": "Invalid API version: '3.0.0'. Supported versions are 1 and 2. See /api/versions.", "status": 400, ...}`.
+
+### Validate settings on startup
+
+- **What:** `@Validated` on `VegaconProperties`, with `@Min(1)` on `max-submissions-per-speaker`, `@NotEmpty` rooms, and `@Positive` seats. A bad value stops the app with a message that names the setting.
+- **Show:** `VegaconPropertiesTests` uses `ApplicationContextRunner` to start just the properties with `max-submissions-per-speaker=0` and checks the failure. It's fast, because no server or database starts.
+
+### Validate the seed file
+
+- **What:** the JSON records carry Bean Validation annotations (`@NotBlank`, `@Email`, `@NotNull`, `@Valid` on nested lists). The loader runs the `Validator` before saving anything, and throws a `ConstraintViolationException` that lists every problem.
+- **Show:** blank out a talk's title in the JSON. The load fails before a single row is written.
+
+### Friendlier error pages
+
+- **What:** `error.jte` picks a title by status: 400 "That request didn't look right", 403 "You don't have access to this page", 404 "Page not found". The schedule now returns a 404 for a day that isn't part of the conference, instead of an empty page.
 
 ## Testing
 

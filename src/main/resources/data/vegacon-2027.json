@@ -152,6 +152,72 @@
       "bio": "Noah likes event logs more than most people do.",
       "githubUsername": "noah-becker",
       "avatarUrl": "/images/speakers/noah-becker.jpg"
+    },
+    {
+      "name": "Nate Schutta",
+      "email": "ntschutta@example.com",
+      "jobTitle": "Software Architect & Author",
+      "company": null,
+      "bio": "Nate Schutta is a software architect, Java Champion, and co-author of Fundamentals of Software Engineering. His work focuses on architecture, developer happiness, and building usable applications.",
+      "githubUsername": "ntschutta",
+      "avatarUrl": "/images/speakers/ntschutta-portrait.jpg"
+    },
+    {
+      "name": "Dan Vega",
+      "email": "danvega@example.com",
+      "jobTitle": "Developer Advocate & Author",
+      "company": null,
+      "bio": "Dan Vega is a developer advocate, educator, and co-author of Fundamentals of Software Engineering. Based in Cleveland, he shares practical lessons on Java, Spring, and building software with AI.",
+      "githubUsername": "danvega",
+      "avatarUrl": "/images/speakers/danvega-photo.png"
+    },
+    {
+      "name": "Olu Adeyemi",
+      "email": "olu-adeyemi@example.com",
+      "jobTitle": "Platform Engineer",
+      "company": "Brightpath",
+      "bio": "Olu runs the internal platform at Brightpath and turned on null checks for 40 services.",
+      "githubUsername": "olu-adeyemi"
+    },
+    {
+      "name": "Marta Nowak",
+      "email": "marta-nowak@example.com",
+      "jobTitle": "Principal Developer",
+      "company": "Ledgerly",
+      "bio": "Marta designs the public APIs at Ledgerly and has retired three API versions without a single angry email.",
+      "githubUsername": "marta-nowak"
+    },
+    {
+      "name": "Diego Alvarez",
+      "email": "diego-alvarez@example.com",
+      "jobTitle": "Staff Engineer",
+      "company": "Kestrel Cloud",
+      "bio": "Diego chases latency for a living and keeps a profiler open at all times.",
+      "githubUsername": "diego-alvarez"
+    },
+    {
+      "name": "Freya Nilsen",
+      "email": "freya-nilsen@example.com",
+      "jobTitle": "Developer Advocate",
+      "company": "Tidebase",
+      "bio": "Freya helps Java teams build AI features that call the code they already have.",
+      "githubUsername": "freya-nilsen"
+    },
+    {
+      "name": "Samir Haddad",
+      "email": "samir-haddad@example.com",
+      "jobTitle": "Security Architect",
+      "company": "Fjord Pay",
+      "bio": "Samir reviews every login page at Fjord Pay and likes secure defaults.",
+      "githubUsername": "samir-haddad"
+    },
+    {
+      "name": "Grace Liu",
+      "email": "grace-liu@example.com",
+      "jobTitle": "Engineering Lead",
+      "company": "Quarkline",
+      "bio": "Grace leads the team that moved Quarkline's order service to structured concurrency.",
+      "githubUsername": "grace-liu"
     }
   ],
   "talks": [
@@ -167,7 +233,7 @@
     },
     {
       "speaker": "maren-albrecht",
-      "title": "Opening keynote: Spring Boot 4 in production",
+      "title": "Keynote: Spring Boot 4 in production",
       "description": "What a year of running Spring Boot 4 at Northwind taught us, and what we would do differently.",
       "level": "INTERMEDIATE",
       "format": "KEYNOTE",
@@ -177,8 +243,8 @@
       "session": {
         "room": "Main Hall",
         "day": "2027-06-09",
-        "starts": "09:00",
-        "ends": "09:45"
+        "starts": "16:15",
+        "ends": "17:00"
       }
     },
     {
@@ -193,8 +259,8 @@
       "session": {
         "room": "Cuyahoga",
         "day": "2027-06-10",
-        "starts": "10:45",
-        "ends": "11:30"
+        "starts": "10:00",
+        "ends": "10:45"
       }
     },
     {
@@ -363,8 +429,8 @@
       "session": {
         "room": "Erie",
         "day": "2027-06-10",
-        "starts": "10:45",
-        "ends": "11:30"
+        "starts": "10:00",
+        "ends": "10:45"
       }
     },
     {
@@ -395,8 +461,8 @@
       "session": {
         "room": "Main Hall",
         "day": "2027-06-10",
-        "starts": "10:45",
-        "ends": "11:30"
+        "starts": "10:00",
+        "ends": "10:45"
       }
     },
     {
@@ -491,8 +557,8 @@
       "session": {
         "room": "Main Hall",
         "day": "2027-06-10",
-        "starts": "09:30",
-        "ends": "10:15"
+        "starts": "09:00",
+        "ends": "09:45"
       }
     },
     {
@@ -507,8 +573,8 @@
       "session": {
         "room": "Main Hall",
         "day": "2027-06-10",
-        "starts": "11:45",
-        "ends": "12:30"
+        "starts": "16:15",
+        "ends": "17:00"
       }
     },
     {
@@ -523,8 +589,8 @@
       "session": {
         "room": "Cuyahoga",
         "day": "2027-06-10",
-        "starts": "09:30",
-        "ends": "10:15"
+        "starts": "09:00",
+        "ends": "09:45"
       }
     },
     {
@@ -539,8 +605,8 @@
       "session": {
         "room": "Erie",
         "day": "2027-06-10",
-        "starts": "09:30",
-        "ends": "10:15"
+        "starts": "09:00",
+        "ends": "09:45"
       }
     },
     {
@@ -562,6 +628,265 @@
       "track": "SPRING",
       "status": "SUBMITTED",
       "submittedAt": "2026-09-18T18:30"
+    },
+    {
+      "speaker": "ntschutta",
+      "coSpeakers": [
+        "danvega"
+      ],
+      "title": "Fundamentals of Software Engineering in the age of AI",
+      "description": "AI can help us write code faster. Building software that lasts still takes engineering judgment. Join Nate Schutta and Dan Vega, co-authors of Fundamentals of Software Engineering, for a practical look at the skills that matter as our tools evolve: clear design, useful tests, maintainable systems, and thoughtful trade-offs. Explore where AI can help, how to evaluate its output, and why understanding the fundamentals makes us better collaborators with both people and machines.",
+      "level": "BEGINNER",
+      "format": "KEYNOTE",
+      "track": "AI",
+      "status": "ACCEPTED",
+      "submittedAt": "2026-09-01T09:00",
+      "session": {
+        "room": "Main Hall",
+        "day": "2027-06-09",
+        "starts": "09:00",
+        "ends": "09:45"
+      }
+    },
+    {
+      "speaker": "olu-adeyemi",
+      "title": "Null safety you can compile: JSpecify in Spring Boot 4",
+      "description": "Mark packages @NullMarked, add NullAway to the build, and let the compiler find the null bugs before your users do.",
+      "level": "INTERMEDIATE",
+      "format": "TALK",
+      "track": "SPRING",
+      "status": "ACCEPTED",
+      "submittedAt": "2026-09-18T10:00",
+      "session": {
+        "room": "Main Hall",
+        "day": "2027-06-09",
+        "starts": "15:30",
+        "ends": "16:15"
+      }
+    },
+    {
+      "speaker": "grace-liu",
+      "title": "Structured concurrency in practice",
+      "description": "Fan out to three services, fail fast, and never leak a thread. What changed when we replaced CompletableFuture chains.",
+      "level": "ADVANCED",
+      "format": "TALK",
+      "track": "JAVA",
+      "status": "ACCEPTED",
+      "submittedAt": "2026-09-18T11:30",
+      "session": {
+        "room": "Cuyahoga",
+        "day": "2027-06-09",
+        "starts": "15:30",
+        "ends": "16:15"
+      }
+    },
+    {
+      "speaker": "freya-nilsen",
+      "title": "Spring AI tool calling with the services you already have",
+      "description": "Let a model call your existing Spring beans, safely, and see what it asks for.",
+      "level": "BEGINNER",
+      "format": "TALK",
+      "track": "AI",
+      "status": "ACCEPTED",
+      "submittedAt": "2026-09-18T14:00",
+      "session": {
+        "room": "Erie",
+        "day": "2027-06-09",
+        "starts": "15:30",
+        "ends": "16:15"
+      }
+    },
+    {
+      "speaker": "marta-nowak",
+      "title": "API versioning in Spring Framework 7",
+      "description": "Version by header or by path, keep old mobile apps working, and tell clients when an old version goes away.",
+      "level": "INTERMEDIATE",
+      "format": "TALK",
+      "track": "SPRING",
+      "status": "ACCEPTED",
+      "submittedAt": "2026-09-19T09:30",
+      "session": {
+        "room": "Main Hall",
+        "day": "2027-06-10",
+        "starts": "11:15",
+        "ends": "12:00"
+      }
+    },
+    {
+      "speaker": "diego-alvarez",
+      "title": "Profiling Java apps without guessing",
+      "description": "Async-profiler, JFR, and a checklist for finding the slow part on the first try.",
+      "level": "INTERMEDIATE",
+      "format": "TALK",
+      "track": "JAVA",
+      "status": "ACCEPTED",
+      "submittedAt": "2026-09-19T10:15",
+      "session": {
+        "room": "Cuyahoga",
+        "day": "2027-06-10",
+        "starts": "11:15",
+        "ends": "12:00"
+      }
+    },
+    {
+      "speaker": "samir-haddad",
+      "title": "Guardrails for LLM features in Java",
+      "description": "Input checks, output checks, and the logs you need when a model says something it shouldn't.",
+      "level": "ADVANCED",
+      "format": "TALK",
+      "track": "AI",
+      "status": "ACCEPTED",
+      "submittedAt": "2026-09-19T13:45",
+      "session": {
+        "room": "Erie",
+        "day": "2027-06-10",
+        "starts": "11:15",
+        "ends": "12:00"
+      }
+    },
+    {
+      "speaker": "kwame-mensah",
+      "title": "Testing Spring Boot 4 apps with MockMvcTester",
+      "description": "AssertJ-style web tests that read like the page you're checking, from status codes to JSON paths.",
+      "level": "BEGINNER",
+      "format": "TALK",
+      "track": "SPRING",
+      "status": "ACCEPTED",
+      "submittedAt": "2026-09-19T15:20",
+      "session": {
+        "room": "Main Hall",
+        "day": "2027-06-10",
+        "starts": "13:00",
+        "ends": "13:45"
+      }
+    },
+    {
+      "speaker": "sofia-marin",
+      "title": "Java 27 for busy developers",
+      "description": "The JDK 27 features worth knowing, and which ones you can ignore for now.",
+      "level": "INTERMEDIATE",
+      "format": "TALK",
+      "track": "JAVA",
+      "status": "ACCEPTED",
+      "submittedAt": "2026-09-20T09:00",
+      "session": {
+        "room": "Cuyahoga",
+        "day": "2027-06-10",
+        "starts": "13:00",
+        "ends": "13:45"
+      }
+    },
+    {
+      "speaker": "hannah-berg",
+      "title": "Lightning talks: tools we can't work without",
+      "description": "Five speakers, ten minutes each, one tool each.",
+      "level": "BEGINNER",
+      "format": "LIGHTNING",
+      "track": "JAVA",
+      "status": "ACCEPTED",
+      "submittedAt": "2026-09-20T10:30",
+      "session": {
+        "room": "Erie",
+        "day": "2027-06-10",
+        "starts": "13:00",
+        "ends": "13:45"
+      }
+    },
+    {
+      "speaker": "samir-haddad",
+      "title": "Securing a Spring Boot 4 app, one rule at a time",
+      "description": "Start with everything locked, open up the public pages, and give each role only what it needs.",
+      "level": "INTERMEDIATE",
+      "format": "TALK",
+      "track": "SPRING",
+      "status": "ACCEPTED",
+      "submittedAt": "2026-09-20T11:15",
+      "session": {
+        "room": "Main Hall",
+        "day": "2027-06-10",
+        "starts": "14:00",
+        "ends": "14:45"
+      }
+    },
+    {
+      "speaker": "ines-carvalho",
+      "title": "Data-oriented programming in Java",
+      "description": "Records, sealed interfaces, and pattern matching as a way to design, not just syntax.",
+      "level": "ADVANCED",
+      "format": "TALK",
+      "track": "JAVA",
+      "status": "ACCEPTED",
+      "submittedAt": "2026-09-20T13:00",
+      "session": {
+        "room": "Cuyahoga",
+        "day": "2027-06-10",
+        "starts": "14:00",
+        "ends": "14:45"
+      }
+    },
+    {
+      "speaker": "emma-lindqvist",
+      "title": "Choosing an embedding model for RAG",
+      "description": "Three models, one support dataset, and the numbers that decided it.",
+      "level": "INTERMEDIATE",
+      "format": "TALK",
+      "track": "AI",
+      "status": "ACCEPTED",
+      "submittedAt": "2026-09-20T15:40",
+      "session": {
+        "room": "Erie",
+        "day": "2027-06-10",
+        "starts": "14:00",
+        "ends": "14:45"
+      }
+    },
+    {
+      "speaker": "mateo-rossi",
+      "title": "Docker Compose and Testcontainers for local development",
+      "description": "One compose.yaml for your laptop, Testcontainers for your tests, and no more \"works on my machine\".",
+      "level": "BEGINNER",
+      "format": "TALK",
+      "track": "SPRING",
+      "status": "ACCEPTED",
+      "submittedAt": "2026-09-21T09:10",
+      "session": {
+        "room": "Main Hall",
+        "day": "2027-06-10",
+        "starts": "15:15",
+        "ends": "16:00"
+      }
+    },
+    {
+      "speaker": "diego-alvarez",
+      "title": "Virtual threads and your connection pool",
+      "description": "Why ten thousand virtual threads still wait on ten database connections, and what to do about it.",
+      "level": "ADVANCED",
+      "format": "TALK",
+      "track": "JAVA",
+      "status": "ACCEPTED",
+      "submittedAt": "2026-09-21T10:40",
+      "session": {
+        "room": "Cuyahoga",
+        "day": "2027-06-10",
+        "starts": "15:15",
+        "ends": "16:00"
+      }
+    },
+    {
+      "speaker": "freya-nilsen",
+      "title": "Evaluating AI agents with Spring AI",
+      "description": "Test an agent the way you test a service: fixed inputs, scored outputs, and a CI job that catches regressions.",
+      "level": "INTERMEDIATE",
+      "format": "TALK",
+      "track": "AI",
+      "status": "ACCEPTED",
+      "submittedAt": "2026-09-21T14:25",
+      "session": {
+        "room": "Erie",
+        "day": "2027-06-10",
+        "starts": "15:15",
+        "ends": "16:00"
+      }
     }
   ],
   "breaks": [
@@ -585,15 +910,27 @@
     },
     {
       "label": "Coffee break · Foyer",
-      "day": "2027-06-10",
-      "starts": "10:15",
-      "ends": "10:45"
+      "day": "2027-06-09",
+      "starts": "15:00",
+      "ends": "15:30"
     },
     {
-      "label": "Lunch and goodbye · Foyer",
+      "label": "Coffee break · Foyer",
       "day": "2027-06-10",
-      "starts": "12:30",
-      "ends": "13:30"
+      "starts": "10:45",
+      "ends": "11:15"
+    },
+    {
+      "label": "Lunch · Foyer and terrace",
+      "day": "2027-06-10",
+      "starts": "12:00",
+      "ends": "13:00"
+    },
+    {
+      "label": "Coffee break · Foyer",
+      "day": "2027-06-10",
+      "starts": "14:45",
+      "ends": "15:15"
     }
   ]
 }

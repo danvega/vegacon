@@ -23,7 +23,9 @@ import dev.danvega.vegacon.submission.Track;
 
 import org.jspecify.annotations.Nullable;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Lays out one day of talks as rows of time slots and room columns.
@@ -49,6 +51,10 @@ class Schedule {
 		List<ScheduledTalk> talks = program.talks(conference);
 		List<Day> days = days(conference, talks);
 		LocalDate day = requested != null ? requested : defaultDay(days);
+		if (days.stream().noneMatch(d -> d.date().equals(day))) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+					day + " isn't a day of " + conference.name());
+		}
 
 		List<ScheduledTalk> today = talks.stream().filter(t -> dayOf(t.session().startsAt(), zone).equals(day)).toList();
 		List<Room> rooms = rooms(today);
@@ -105,7 +111,7 @@ class Schedule {
 
 	private static Card card(ScheduledTalk talk) {
 		var s = talk.submission();
-		return new Card(s.requireId(), s.title(), talk.speaker().name(), s.track(), s.format(), s.level(), talk.session().room());
+		return new Card(s.requireId(), s.title(), talk.speakerNames(), s.track(), s.format(), s.level(), talk.session().room());
 	}
 
 	/** Configured rooms first, in order, then any room that only shows up in the data. */

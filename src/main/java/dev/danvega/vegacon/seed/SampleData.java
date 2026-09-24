@@ -9,6 +9,11 @@ import dev.danvega.vegacon.submission.Format;
 import dev.danvega.vegacon.submission.Level;
 import dev.danvega.vegacon.submission.Status;
 import dev.danvega.vegacon.submission.Track;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -19,26 +24,32 @@ import org.jspecify.annotations.Nullable;
  * "2027-06-09" in {@code America/New_York}. The {@code Json} suffix keeps these apart
  * from the entities with the same names, like {@code Conference} and {@code Speaker}.
  */
-record SampleData(ConferenceJson conference, List<SpeakerJson> speakers, List<TalkJson> talks,
-		List<BreakJson> breaks) {
+record SampleData(@NotNull @Valid ConferenceJson conference, @NotEmpty List<@Valid SpeakerJson> speakers,
+		@NotEmpty List<@Valid TalkJson> talks, List<@Valid BreakJson> breaks) {
 
-	record ConferenceJson(String name, String city, String venue, String timeZone, LocalDate startsOn,
-			LocalDate endsOn, LocalDateTime cfpOpensAt, LocalDateTime cfpClosesAt) {
+	record ConferenceJson(@NotBlank String name, @NotBlank String city, @NotBlank String venue,
+			@NotBlank String timeZone, @NotNull LocalDate startsOn, @NotNull LocalDate endsOn,
+			@NotNull LocalDateTime cfpOpensAt, @NotNull LocalDateTime cfpClosesAt) {
 	}
 
-	record SpeakerJson(String name, String email, @Nullable String jobTitle, @Nullable String company, @Nullable String bio,
-			String githubUsername, @Nullable String avatarUrl) {
+	record SpeakerJson(@NotBlank String name, @NotBlank @Email String email, @Nullable String jobTitle,
+			@Nullable String company, @Nullable String bio, @NotBlank String githubUsername,
+			@Nullable String avatarUrl) {
 	}
 
 	/** A submission. It has a session once it's on the schedule. */
-	record TalkJson(String speaker, String title, String description, Level level, Format format, Track track,
-			Status status, LocalDateTime submittedAt, @Nullable SlotJson session) {
+	record TalkJson(@NotBlank String speaker, @NotBlank String title, @NotBlank String description,
+			@NotNull Level level, @NotNull Format format, @NotNull Track track, @NotNull Status status,
+			@NotNull LocalDateTime submittedAt, @Nullable @Valid SlotJson session,
+			@Nullable List<@NotBlank String> coSpeakers) {
 	}
 
-	record BreakJson(String label, LocalDate day, LocalTime starts, LocalTime ends) {
+	record BreakJson(@NotBlank String label, @NotNull LocalDate day, @NotNull LocalTime starts,
+			@NotNull LocalTime ends) {
 	}
 
-	record SlotJson(String room, LocalDate day, LocalTime starts, LocalTime ends) {
+	record SlotJson(@NotBlank String room, @NotNull LocalDate day, @NotNull LocalTime starts,
+			@NotNull LocalTime ends) {
 	}
 
 }

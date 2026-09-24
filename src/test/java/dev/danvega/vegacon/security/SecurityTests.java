@@ -1,0 +1,104 @@
+package dev.danvega.vegacon.security;
+
+import dev.danvega.vegacon.TestcontainersConfiguration;
+import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class SecurityTests {
+
+	@Autowired
+	MockMvcTester mvc;
+
+	@Test
+	void thePublicSiteIsOpenToEveryone() {
+		for (String page : new String[] { "/", "/schedule", "/speakers", "/contact", "/css/vegacon.css" }) {
+			assertThat(mvc.get().uri(page)).as(page).hasStatusOk();
+		}
+		assertThat(mvc.get().uri("/api/v2/schedule")).hasStatusOk();
+	}
+
+	@Test
+	void everythingElseAsksYouToLogIn() {
+		assertThat(mvc.get().uri("/cfp")).hasStatus3xxRedirection().hasRedirectedUrl("/login");
+		assertThat(mvc.get().uri("/my/submissions")).hasStatus3xxRedirection();
+		assertThat(mvc.get().uri("/organizer")).hasStatus3xxRedirection();
+		assertThat(mvc.get().uri("/some/page/nobody/opened")).hasStatus3xxRedirection();
+	}
+
+	@Test
+	void speakersAndOrganizersCanUseTheCallForPapers() {
+		assertThat(mvc.get().uri("/cfp").with(user("ntschutta").roles("SPEAKER"))).hasStatusOk();
+		assertThat(mvc.get().uri("/cfp").with(user("jordan").roles("ATTENDEE"))).hasStatus(HttpStatus.FORBIDDEN);
+		// The organizer can do everything a speaker can, as Dan's speaker profile
+		assertThat(mvc.get().uri("/cfp").with(user("dvega").roles("ORGANIZER"))).hasStatusOk()
+			.bodyText()
+			.contains("danvega");
+	}
+
+	@Test
+	void onlyOrganizersGetIntoTheOrganizerArea() {
+		assertThat(mvc.get().uri("/organizer").with(user("ntschutta").roles("SPEAKER")))
+			.hasStatus(HttpStatus.FORBIDDEN);
+		// Allowed in, but there's no organizer page yet
+		assertThat(mvc.get().uri("/organizer").with(user("dvega").roles("ORGANIZER"))).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
+	void aPostWithoutACsrfTokenIsRejected() {
+		assertThat(mvc.post().uri("/cfp").with(user("ntschutta").roles("SPEAKER")).param("title", "x"))
+			.hasStatus(HttpStatus.FORBIDDEN);
+	}
+
+	@Test
+	void theLoginPageIsOursAndOpenToEveryone() {
+		assertThat(mvc.get().uri("/login")).hasStatusOk()
+			.bodyText()
+			.contains("Log in", "Demo logins", "ntschutta", "name=\"_csrf\"");
+		assertThat(mvc.get().uri("/login").param("error", "")).hasStatusOk()
+			.bodyText()
+			.contains("That username and password don't match");
+	}
+
+	@Test
+	void attendeesAndOrganizersGetTheTicketsPage() {
+		assertThat(mvc.get().uri("/tickets")).hasStatus3xxRedirection().hasRedirectedUrl("/login");
+		assertThat(mvc.get().uri("/tickets").with(user("jordan").roles("ATTENDEE"))).hasStatusOk()
+			.bodyText()
+			.contains("There's no ticket to buy", "Thanks for stopping by, jordan", "https://www.youtube.com/@danvega",
+					"https://github.com/danvega", "https://docs.spring.io/spring-boot/");
+		assertThat(mvc.get().uri("/tickets").with(user("ntschutta").roles("SPEAKER")))
+			.hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(mvc.get().uri("/tickets").with(user("dvega").roles("ORGANIZER"))).hasStatusOk();
+	}
+
+	@Test
+	void theNavShowsWhoIsLoggedIn() {
+		assertThat(mvc.get().uri("/")).bodyText().contains("href=\"/login\"", "Get a ticket");
+		assertThat(mvc.get().uri("/").with(user("jordan").roles("ATTENDEE"))).bodyText()
+			.contains("jordan", "action=\"/logout\"")
+			.doesNotContain("Get a ticket</a>");
+	}
+
+	@Test
+	void theDemoUsersCanLogIn() {
+		assertThat(mvc.perform(formLogin().user("dvega").password("dvega"))).hasStatus3xxRedirection()
+			.hasRedirectedUrl("/");
+		assertThat(mvc.perform(formLogin().user("ntschutta").password("ntschutta"))).hasRedirectedUrl("/");
+		assertThat(mvc.perform(formLogin().user("jordan").password("jordan"))).hasRedirectedUrl("/");
+		assertThat(mvc.perform(formLogin().user("dvega").password("wrong"))).hasRedirectedUrl("/login?error");
+	}
+
+}

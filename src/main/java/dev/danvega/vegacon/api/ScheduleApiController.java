@@ -63,7 +63,7 @@ class ScheduleApiController {
 	}
 
 	private static List<ScheduleV2.Speaker> speakers(ScheduledTalk talk) {
-		return List.of(new ScheduleV2.Speaker(talk.speaker().name(), talk.speaker().githubUsername()));
+		return talk.speakers().stream().map(s -> new ScheduleV2.Speaker(s.name(), s.githubUsername())).toList();
 	}
 
 	record ScheduleV1(String conference, List<Session> sessions) {

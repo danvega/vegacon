@@ -40,10 +40,10 @@ public class Talks {
 			var session = talk.session();
 			List<AlsoNow> alsoNow = talks.stream()
 				.filter(t -> t != talk && t.session().startsAt().equals(session.startsAt()))
-				.map(t -> new AlsoNow(t.submission().requireId(), t.submission().title(), t.speaker().name(),
+				.map(t -> new AlsoNow(t.submission().requireId(), t.submission().title(), t.speakerNames(),
 						t.submission().track(), t.session().room()))
 				.toList();
-			return new TalkDetail(conference.requireId(), talk.submission(), talk.speaker(),
+			return new TalkDetail(conference.requireId(), talk.submission(), talk.speakers(),
 					Times.day(session.startsAt(), zone), Times.range(session.startsAt(), session.endsAt(), zone),
 					session.startsAt().atZone(zone).toLocalDate().toString(), ISO.format(session.startsAt().atZone(zone)),
 					session.room(), seats(session.room()), alsoNow);
@@ -58,7 +58,7 @@ public class Talks {
 			.orElse(null);
 	}
 
-	public record TalkDetail(Long conferenceId, Submission submission, Speaker speaker, String day, String time,
+	public record TalkDetail(Long conferenceId, Submission submission, List<Speaker> speakers, String day, String time,
 			String date, String startsAt, String room, @Nullable String seats, List<AlsoNow> alsoNow) {
 	}
 

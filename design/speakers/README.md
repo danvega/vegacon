@@ -2,6 +2,26 @@
 
 Generated with the built-in imagegen tool for the VegaCon demo. All subjects are fictional; these are not photographs of real speakers.
 
+## Guest keynote speakers
+
+Nate Schutta and Dan Vega are real speakers added to the demo at Dan's request. Dan’s current portrait is the original photo he supplied, displayed using the site’s shared grayscale filter and square crop. Nate’s portrait uses a headshot from his website, edited with the built-in imagegen tool to match the monochrome lineup. Original downloaded source photographs are retained in `sources/`.
+
+- `danvega-photo.png`: original uploaded photo supplied by Dan on September 24, 2026; copied unchanged. The previous `danvega-portrait.jpg` imagegen edit is retained but no longer used.
+- `ntschutta-portrait.jpg`: [Nate's website](https://ntschutta.io/), [source photograph](https://ntschutta.io/img/portrait-large.jpg).
+
+The earlier imagegen edits use a soft gray background, black-and-white tonality and consistent head-and-shoulders framing. Faces, expressions, glasses and distinctive features were instructed to remain intact. Final web assets are 640 × 640 JPEGs. The exact edit prompts are recorded in `headshot-prompts.md`.
+
+The earlier GitHub avatars remain available as originals:
+
+- `ntschutta.png`: [Nate Schutta's GitHub profile](https://github.com/ntschutta), [original avatar](https://avatars.githubusercontent.com/u/66812?v=4).
+- `danvega.png`: [Dan Vega's GitHub profile](https://github.com/danvega), [original avatar](https://avatars.githubusercontent.com/u/349507?v=4).
+
+Retrieved September 24, 2026. Bios reference their public profiles and [Fundamentals of Software Engineering](https://www.danvega.dev/books/fundamentals-of-software-engineering). The keynote abstract is original demo copy.
+
+The opening slot now belongs to their joint keynote. Maren's former keynote submission remains in the sample data without a scheduled session, preserving the demo account's existing submissions. `coSpeakers` in the JSON lists additional presenters by GitHub username; the primary `speaker` continues to own the submission.
+
+## Generated portraits
+
 The app serves the optimized square JPEGs from `src/main/resources/static/images/speakers/`. `V3__speaker_portraits.sql` assigns them to the sample profiles without replacing custom avatars.
 
 ## Final prompt set

@@ -38,6 +38,7 @@
             @endif
 
             <form class="form-main" method="post" action="/cfp" novalidate>
+                @template.tags.csrf()
                 <div class="field">
                     <label for="title">Title</label>
                     <input class="input ${titleProblem != null ? "invalid" : null}" id="title" name="title" value="${form.title()}"

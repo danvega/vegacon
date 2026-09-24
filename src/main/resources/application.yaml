@@ -6,6 +6,11 @@ spring:
       # The first mobile app never sent a version. Treat a missing version as 1.
       # How clients send a version (header or path) is set in ApiVersioningConfig.
       default: 1
+  docker:
+    compose:
+      # Start Postgres if it isn't running, but never stop it on shutdown. Several apps and
+      # test runs can share it, and one of them stopping shouldn't cut the others off.
+      lifecycle-management: start-only
   datasource:
     # Docker Compose supplies the URL, user, and password. Naming the driver stops a
     # DevTools warning on restart, when it checks for an in-memory database to shut down.
@@ -21,6 +26,10 @@ vegacon:
   cfp:
     max-submissions-per-speaker: 3
     closing-soon-days: 7
+  # The tickets page points here. Update these when the course and repo are published.
+  links:
+    course: https://www.youtube.com/@danvega
+    repo: https://github.com/danvega
   # Rooms in schedule column order
   rooms:
     - name: Main Hall
@@ -29,5 +38,3 @@ vegacon:
       seats: 400
     - name: Erie
       seats: 250
-  # Stand-in for a signed-in speaker until Spring Security arrives
-  signed-in-as: maren-albrecht

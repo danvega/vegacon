@@ -21,9 +21,12 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -64,26 +67,40 @@ class VegaconWebTests {
 
 	Long maren;
 
+	Long nate;
+
 	@BeforeEach
 	void setUp() {
 		conferenceId = conferences.findFirstByOrderByStartsOnDesc().orElseThrow().id();
 		maren = speakers.findByGithubUsername("maren-albrecht").orElseThrow().id();
+		nate = speakers.findByGithubUsername("ntschutta").orElseThrow().id();
 	}
 
 	@Test
 	void landingShowsTheConferenceAndItsCfpStatus() {
 		assertThat(mvc.get().uri("/")).hasStatusOk()
 			.bodyText()
-			.contains("VegaCon 2027", "June 8–10, Lakeside Hall, Cleveland, OH", "CFP open until Feb 15, 2027", "Maren Albrecht",
-					"Cfp.OPEN", "All 15 speakers");
+			.contains("VegaCon 2027", "June 8–10, Lakeside Hall, Cleveland, OH", "CFP open until Feb 15, 2027", "Nate Schutta", "Dan Vega",
+					"Cfp.OPEN", "All 23 speakers");
 	}
 
 	@Test
 	void scheduleOpensOnTheFirstConferenceDay() {
 		assertThat(mvc.get().uri("/schedule")).hasStatusOk()
 			.bodyText()
-			.contains("Opening keynote: Spring Boot 4 in production", "Coffee break · Foyer", "13 sessions · 3 rooms",
+			.contains("Fundamentals of Software Engineering in the age of AI", "Coffee break · Foyer", "17 sessions · 3 rooms",
 					"1,200 seats", "9:00 AM", "All times are EDT", "Wed, June 9");
+	}
+
+	@Test
+	void conferenceDaysRunFromNineToFive() {
+		for (String day : new String[] { "2027-06-09", "2027-06-10" }) {
+			var page = assertThat(mvc.get().uri("/schedule?day=" + day)).hasStatusOk().bodyText();
+			page.contains("9:00 AM", "5:00 PM");
+			page.doesNotContain("8:", "5:15 PM", "6:00 PM");
+		}
+		assertThat(mvc.get().uri("/schedule?day=2027-06-10")).bodyText()
+			.contains("Closing keynote: the next ten years of Java at work", "4:15 PM");
 	}
 
 	@Test
@@ -91,7 +108,7 @@ class VegaconWebTests {
 		assertThat(mvc.get().uri("/schedule?day=2027-06-09&track=JAVA")).hasStatusOk()
 			.bodyText()
 			.contains("Virtual threads, two years later")
-			.doesNotContain("Observability in Spring Boot 4 with Micrometer", "Opening keynote");
+			.doesNotContain("Observability in Spring Boot 4 with Micrometer", "Fundamentals of Software Engineering in the age of AI");
 	}
 
 	@Test
@@ -103,17 +120,17 @@ class VegaconWebTests {
 
 	@Test
 	void speakerCardsLinkToTheirPage() {
-		assertThat(mvc.get().uri("/")).hasStatusOk().bodyText().contains("href=\"/speakers/" + maren + "\"");
-		assertThat(mvc.get().uri("/speakers")).hasStatusOk().bodyText().contains("href=\"/speakers/" + maren + "\"");
+		assertThat(mvc.get().uri("/")).hasStatusOk().bodyText().contains("href=\"/speakers/" + nate + "\"");
+		assertThat(mvc.get().uri("/speakers")).hasStatusOk().bodyText().contains("href=\"/speakers/" + nate + "\"");
 	}
 
 	@Test
 	void speakerPageShowsBioAndScheduledTalks() {
-		assertThat(mvc.get().uri("/speakers/{id}", maren)).hasStatusOk()
+		assertThat(mvc.get().uri("/speakers/{id}", nate)).hasStatusOk()
 			.bodyText()
-			.contains("Maren Albrecht", "Staff Engineer, Northwind", "Maren runs the platform team",
-					"Opening keynote: Spring Boot 4 in production", "Wed, June 9 · 9:00 AM to 9:45 AM · Main Hall",
-					"@maren-albrecht")
+			.contains("Nate Schutta", "Software Architect &amp; Author", "Nate Schutta is a software architect",
+					"Fundamentals of Software Engineering in the age of AI", "Wed, June 9 · 9:00 AM to 9:45 AM · Main Hall",
+					"@ntschutta")
 			// Talks still in review stay private.
 			.doesNotContain("Testing Spring Boot 4 apps with Testcontainers");
 	}
@@ -136,13 +153,31 @@ class VegaconWebTests {
 	}
 
 	@Test
+	void keynoteListsBothPresentersAndAppearsOnBothProfiles() {
+		Long keynote = talk("Fundamentals of Software Engineering in the age of AI");
+		Long dan = speakers.findByGithubUsername("danvega").orElseThrow().id();
+		assertThat(mvc.get().uri("/talks/{id}", keynote)).hasStatusOk().bodyText()
+			.contains("Nate Schutta", "Dan Vega", "href=\"/speakers/" + nate + "\"", "href=\"/speakers/" + dan + "\"");
+		assertThat(mvc.get().uri("/speakers/{id}", dan)).hasStatusOk().bodyText()
+			.contains("Dan Vega", "@danvega", "href=\"/talks/" + keynote + "\"");
+		assertThat(mvc.get().uri("/schedule")).hasStatusOk().bodyText()
+			.contains("Nate Schutta &amp; Dan Vega");
+		assertThat(mvc.get().uri("/api/v2/schedule")).hasStatusOk().bodyJson()
+			.extractingPath("$.sessions[?(@.id == " + keynote + ")].speakers[*].name")
+			.asArray().containsExactly("Nate Schutta", "Dan Vega");
+		assertThat(mvc.get().uri("/api/v1/schedule")).hasStatusOk().bodyJson()
+			.extractingPath("$.sessions[?(@.id == " + keynote + ")].speaker")
+			.asArray().containsExactly("Nate Schutta");
+	}
+
+	@Test
 	void scheduleAndSpeakerPagesLinkToTalks() {
-		Long keynote = talk("Opening keynote: Spring Boot 4 in production");
+		Long keynote = talk("Fundamentals of Software Engineering in the age of AI");
 		Long virtualThreads = talk("Virtual threads, two years later");
 		assertThat(mvc.get().uri("/schedule?day=2027-06-09")).hasStatusOk()
 			.bodyText()
 			.contains("href=\"/talks/" + keynote + "\"", "href=\"/talks/" + virtualThreads + "\"");
-		assertThat(mvc.get().uri("/speakers/{id}", maren)).hasStatusOk()
+		assertThat(mvc.get().uri("/speakers/{id}", nate)).hasStatusOk()
 			.bodyText()
 			.contains("href=\"/talks/" + keynote + "\"");
 	}
@@ -181,8 +216,11 @@ class VegaconWebTests {
 
 	@Test
 	void thirdSubmissionIsTheLimit() {
-		// Maren already has two talks in the seed data.
-		assertThat(submit("Talk three", LONG_ENOUGH, "SPRING", "TALK")).hasStatus3xxRedirection();
+		// Nate already has his keynote in the seed data, so two more go through.
+		long before = mine();
+		for (long n = before; n < 3; n++) {
+			assertThat(submit("Talk " + (n + 1), LONG_ENOUGH, "SPRING", "TALK")).hasStatus3xxRedirection();
+		}
 		assertThat(submit("Talk four", LONG_ENOUGH, "SPRING", "TALK")).hasStatus(HttpStatus.BAD_REQUEST)
 			.bodyText()
 			.contains("You already have 3 submissions for VegaCon 2027");
@@ -193,7 +231,7 @@ class VegaconWebTests {
 	void talkSentAfterTheCfpClosesIsRejected() {
 		closeCfp();
 		long before = mine();
-		assertThat(mvc.get().uri("/cfp")).hasStatusOk().bodyText().contains("CFP closed", "Submissions are closed");
+		assertThat(mvc.get().uri("/cfp").with(nate())).hasStatusOk().bodyText().contains("CFP closed", "Submissions are closed");
 		assertThat(submit("Too late", LONG_ENOUGH, "JAVA", "TALK")).hasStatus(HttpStatus.CONFLICT)
 			.bodyText()
 			.contains("CFP_CLOSED");
@@ -203,6 +241,8 @@ class VegaconWebTests {
 	private MvcTestResult submit(String title, String description, String track, String format) {
 		return mvc.post()
 			.uri("/cfp")
+			.with(nate())
+			.with(csrf())
 			.param("title", title)
 			.param("description", description)
 			.param("track", track)
@@ -215,8 +255,13 @@ class VegaconWebTests {
 		return submissions.findAll().stream().filter(s -> s.title().equals(title)).findFirst().orElseThrow().id();
 	}
 
+	/** Nate logs in with his GitHub username, which links him to his speaker profile. */
+	private static RequestPostProcessor nate() {
+		return user("ntschutta").roles("SPEAKER");
+	}
+
 	private long mine() {
-		return submissions.findByConferenceIdAndSpeakerIdOrderBySubmittedAtDesc(conferenceId, maren).size();
+		return submissions.findByConferenceIdAndSpeakerIdOrderBySubmittedAtDesc(conferenceId, nate).size();
 	}
 
 	private void closeCfp() {

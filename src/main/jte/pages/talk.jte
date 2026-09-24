@@ -1,7 +1,6 @@
 @import dev.danvega.vegacon.schedule.Talks.TalkDetail
 @param TalkDetail talk
 !{var s = talk.submission();}
-!{var speaker = talk.speaker();}
 @template.layout.page(title = s.title() + " · VegaCon", active = "schedule", content = @`
 <main class="wrap talk-page track-${s.track().css()}">
     <a class="back" href="/schedule?day=${talk.date()}">← ${talk.day()} schedule</a>
@@ -16,6 +15,7 @@
             <h1 class="talk-title">${s.title()}</h1>
             <p class="talk-description">${s.description()}</p>
 
+            @for(var speaker : talk.speakers())
             <a class="talk-speaker" href="/speakers/${speaker.id()}">
                 @template.tags.avatar(speaker = speaker)
                 <span class="talk-speaker-copy">
@@ -26,6 +26,7 @@
                     @endif
                 </span>
             </a>
+            @endfor
         </article>
 
         <aside class="aside">

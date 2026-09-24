@@ -44,7 +44,13 @@ body {
   background: var(--bg);
   color: var(--ink);
   font: 16px/1.5 var(--font);
+  /* Sticky footer: on short pages, push the footer to the bottom of the window */
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
+body > * { width: 100%; }
+body > .footer { margin-top: auto; }
 
 a { color: var(--accent); }
 a:hover { color: var(--ink); }
@@ -586,3 +592,35 @@ textarea.input { min-height: 150px; resize: vertical; }
 }
 
 .talk-page .code { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.logout { margin: 0; }
+.logout .btn { height: 40px; font-size: 14px; padding: 0 14px; }
+
+/* Login */
+
+.login-form { max-width: 520px; }
+.demo-logins dl { margin: 12px 0 0; display: grid; gap: 14px; }
+.demo-logins dt { font-weight: 700; font-size: 15px; }
+.demo-logins dd { margin: 2px 0 0; font-size: 15px; }
+.demo-logins dd.what { color: var(--ink-2); font-size: 14px; }
+.demo-logins code { font: 500 14px var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; }
+
+/* Tickets */
+
+.next-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.next-step {
+  display: grid; gap: 6px; padding: 22px; border-radius: 10px; text-decoration: none;
+  background: var(--surface); border: 1.5px solid var(--line); color: var(--ink);
+}
+.next-step strong { font-size: 19px; color: var(--accent); }
+.next-step span { font-size: 15px; }
+.next-step:hover { border-color: var(--accent); color: var(--ink); }
+.learn-title { font-size: 24px; margin-bottom: 12px; }
+.resources { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.resources li { padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
+.resources li a { font-weight: 700; }
+.resources li span { display: block; margin-top: 2px; font-size: 14px; color: var(--ink-2); }
+
+@media (max-width: 767px) {
+  .next-steps { grid-template-columns: 1fr; }
+}
