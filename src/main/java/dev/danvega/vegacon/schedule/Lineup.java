@@ -6,9 +6,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 import dev.danvega.vegacon.conference.Conference;
 import dev.danvega.vegacon.speaker.Speaker;
+import dev.danvega.vegacon.speaker.SpeakerRepository;
 import dev.danvega.vegacon.submission.Submission;
 import dev.danvega.vegacon.submission.Format;
 import dev.danvega.vegacon.submission.Track;
@@ -23,8 +26,11 @@ public class Lineup {
 
 	private final Program program;
 
-	Lineup(Program program) {
+	private final SpeakerRepository speakers;
+
+	Lineup(Program program, SpeakerRepository speakers) {
 		this.program = program;
+		this.speakers = speakers;
 	}
 
 	public List<SpeakerCard> speakers(Conference conference) {
@@ -33,6 +39,18 @@ public class Lineup {
 			.sorted(Comparator.comparing((ScheduledTalk t) -> t.submission().format() != Format.KEYNOTE))
 			.forEach(t -> t.speakers().forEach(s -> cards.putIfAbsent(s.requireId(), new SpeakerCard(s, t.submission().track()))));
 		return List.copyOf(cards.values());
+	}
+
+	/** The public lineup, ordered by name in the database. */
+	public List<SpeakerCard> speakersByName(Conference conference) {
+		var cards = speakers(conference).stream()
+			.collect(Collectors.toMap(card -> card.speaker().requireId(), card -> card));
+		if (cards.isEmpty()) {
+			return List.of();
+		}
+		return speakers.findByIdInOrderByNameAsc(cards.keySet()).stream()
+			.map(speaker -> Objects.requireNonNull(cards.get(speaker.requireId())))
+			.toList();
 	}
 
 	/**

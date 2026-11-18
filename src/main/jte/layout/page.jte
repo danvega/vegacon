@@ -79,6 +79,7 @@ ${content}
     <div class="wrap">
         <span>VegaCon 2027 · Lakeside Hall, Cleveland, OH</span>
         <nav aria-label="Footer">
+            <a href="/features">Features</a>
             <a href="/code-of-conduct">Code of conduct</a>
             <a href="/contact">Contact</a>
             <a href="/sponsorship">Sponsorship</a>

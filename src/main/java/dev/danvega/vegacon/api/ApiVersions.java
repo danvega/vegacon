@@ -16,7 +16,7 @@ final class ApiVersions {
 	/** Version 1 is deprecated from this day on. */
 	static final ZonedDateTime V1_DEPRECATED = LocalDate.of(2026, 9, 24).atStartOfDay(EASTERN);
 
-	/** Version 1 stops working on this day. */
+	/** Announced retirement date for the demo; the header does not disable version 1. */
 	static final ZonedDateTime V1_SUNSET = LocalDate.of(2027, 1, 31).atStartOfDay(EASTERN);
 
 	private ApiVersions() {

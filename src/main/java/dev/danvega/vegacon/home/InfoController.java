@@ -16,6 +16,11 @@ class InfoController {
 		return "pages/contact";
 	}
 
+	@GetMapping("/features")
+	String features() {
+		return "pages/features";
+	}
+
 	@GetMapping("/sponsorship")
 	String sponsorship() {
 		return "pages/sponsorship";

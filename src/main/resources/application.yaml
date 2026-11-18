@@ -8,9 +8,13 @@ spring:
       default: 1
   docker:
     compose:
-      # Start Postgres if it isn't running, but never stop it on shutdown. Several apps and
-      # test runs can share it, and one of them stopping shouldn't cut the others off.
+      # Start Postgres and Grafana if they aren't running, but never stop them on shutdown. Several apps and
+      # test runs can share them, and one of them stopping shouldn't cut the others off.
       lifecycle-management: start-only
+      # By default Boot skips `docker compose up` when any service is already running. Then a
+      # service added later, like grafana-lgtm, never starts. `up` leaves running ones alone.
+      start:
+        skip: never
   http:
     serviceclient:
       # The GitHub HTTP interface (GitHubConfig) gets a RestClient built from these settings
@@ -41,6 +45,16 @@ spring:
     # Docker Compose supplies the URL, user, and password. Naming the driver stops a
     # DevTools warning on restart, when it checks for an in-memory database to shut down.
     driver-class-name: org.postgresql.Driver
+
+management:
+  tracing:
+    sampling:
+      # Boot keeps 1 trace in 10 by default. For a demo, keep them all.
+      probability: 1.0
+  observations:
+    enable:
+      # Spring Security adds a span for each of its filters. Leave those out so the app's own spans stand out.
+      spring.security: false
 
 gg:
   jte:

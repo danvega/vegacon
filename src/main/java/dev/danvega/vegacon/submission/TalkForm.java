@@ -19,6 +19,12 @@ public record TalkForm(
 		@NotNull @Nullable Format format,
 		@NotNull @Nullable Level level) {
 
+	/** Normalize before Bean Validation, so counts and saved values agree. */
+	public TalkForm {
+		title = title == null ? null : title.strip();
+		description = description == null ? null : description.strip();
+	}
+
 	public static final int TITLE_MAX = 90;
 
 	public static final int DESCRIPTION_MIN = 280;
@@ -34,8 +40,8 @@ public record TalkForm(
 	 * checked these fields at runtime, and requireNonNull tells the compiler the same thing.
 	 */
 	Submission toSubmission(Long conferenceId, Long speakerId, Instant now) {
-		return new Submission(null, conferenceId, speakerId, requireNonNull(title).strip(),
-				requireNonNull(description).strip(), requireNonNull(level), requireNonNull(format),
+		return new Submission(null, conferenceId, speakerId, requireNonNull(title),
+				requireNonNull(description), requireNonNull(level), requireNonNull(format),
 				requireNonNull(track), Status.SUBMITTED, now);
 	}
 

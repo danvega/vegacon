@@ -1,57 +1,60 @@
 package dev.danvega.vegacon.api;
 
-import java.util.List;
-import java.util.Map;
-
 import dev.danvega.vegacon.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.web.client.ApiVersionInserter;
-import org.springframework.web.client.RestClient;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The client side: a RestClient, like the one in the VegaCon mobile app, sets its
- * API version once, and every request sends it.
+ * The client side: a client, like the one in the VegaCon mobile app, sets its API
+ * version once, and every request sends it. Boot points the RestTestClient at the
+ * running server, so the test never needs to know the port.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@AutoConfigureRestTestClient
 @Import(TestcontainersConfiguration.class)
 class MobileAppClientTests {
 
-	@LocalServerPort
-	int port;
+	@Autowired
+	RestTestClient client;
 
 	@Test
 	void newAppAsksForVersion2WithAHeader() {
-		RestClient client = RestClient.builder()
-			.baseUrl("http://localhost:" + port)
+		RestTestClient newApp = client.mutate()
 			.apiVersionInserter(ApiVersionInserter.useHeader("API-Version"))
 			.defaultApiVersion(2)
 			.build();
 
-		var response = client.get().uri("/api/schedule").retrieve().toEntity(Schedule.class);
-
-		assertThat(response.getHeaders().containsHeader("Sunset")).isFalse();
-		assertThat(response.getBody().sessions().getFirst()).containsKey("speakers");
+		newApp.get()
+			.uri("/api/schedule")
+			.exchange()
+			.expectStatus()
+			.isOk()
+			.expectHeader()
+			.doesNotExist("Sunset")
+			.expectBody()
+			.jsonPath("$.sessions[0].speakers")
+			.exists();
 	}
 
 	@Test
 	void oldAppStillWorksAndLearnsVersion1IsGoingAway() {
-		RestClient client = RestClient.builder().baseUrl("http://localhost:" + port).build();
-
-		var response = client.get().uri("/api/schedule").retrieve().toEntity(Schedule.class);
-
-		assertThat(response.getHeaders().getFirst("Sunset")).isEqualTo("Sun, 31 Jan 2027 05:00:00 GMT");
-		assertThat(response.getBody().sessions().getFirst()).containsKey("speaker");
-	}
-
-	/** Just enough of the response to check which shape came back. */
-	record Schedule(List<Map<String, Object>> sessions) {
+		client.get()
+			.uri("/api/schedule")
+			.exchange()
+			.expectStatus()
+			.isOk()
+			.expectHeader()
+			.valueEquals("Sunset", "Sun, 31 Jan 2027 05:00:00 GMT")
+			.expectBody()
+			.jsonPath("$.sessions[0].speaker")
+			.exists();
 	}
 
 }

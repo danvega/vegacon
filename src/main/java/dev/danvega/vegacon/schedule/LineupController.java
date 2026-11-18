@@ -23,7 +23,7 @@ class LineupController {
 
 	@GetMapping("/speakers")
 	String speakers(Model model) {
-		model.addAttribute("speakers", lineup.speakers(conferences.current()));
+		model.addAttribute("speakers", lineup.speakersByName(conferences.current()));
 		return "pages/speakers";
 	}
 

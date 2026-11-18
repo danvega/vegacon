@@ -32,6 +32,8 @@
 		<errorprone.version>2.50.0</errorprone.version>
 		<nullaway.version>0.14.1</nullaway.version>
 		<spring-ai.version>2.0.1</spring-ai.version>
+		<!-- Built against OpenTelemetry 1.62.0, the version Boot 4.1.1 manages -->
+		<opentelemetry-logback-appender.version>2.28.1-alpha</opentelemetry-logback-appender.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -63,6 +65,17 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc</artifactId>
+		</dependency>
+		<dependency>
+			<!-- Traces, metrics, and logs over OTLP. Docker Compose starts grafana/otel-lgtm to receive them. -->
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-opentelemetry</artifactId>
+		</dependency>
+		<dependency>
+			<!-- Boot exports logs but doesn't collect them. This Logback appender hands them over. -->
+			<groupId>io.opentelemetry.instrumentation</groupId>
+			<artifactId>opentelemetry-logback-appender-1.0</artifactId>
+			<version>${opentelemetry-logback-appender.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>gg.jte</groupId>
@@ -118,6 +131,11 @@
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-opentelemetry-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-testcontainers</artifactId>
 			<scope>test</scope>
 		</dependency>
@@ -158,6 +176,10 @@
 					</compilerArgs>
 					<annotationProcessorPaths>
 						<path>
+							<groupId>org.springframework.boot</groupId>
+							<artifactId>spring-boot-configuration-processor</artifactId>
+						</path>
+						<path>
 							<groupId>com.google.errorprone</groupId>
 							<artifactId>error_prone_core</artifactId>
 							<version>${errorprone.version}</version>
@@ -180,5 +202,57 @@
 			</plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<profile>
+			<!-- Generate Spring AOT code for a regular JVM; no native-image toolchain needed. -->
+			<id>aot</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.springframework.boot</groupId>
+						<artifactId>spring-boot-maven-plugin</artifactId>
+						<configuration>
+							<addResources>false</addResources>
+							<systemPropertyVariables>
+								<!-- AOT-generated classes need the same classloader as Spring. -->
+								<spring.devtools.restart.enabled>false</spring.devtools.restart.enabled>
+							</systemPropertyVariables>
+						</configuration>
+						<executions>
+							<execution>
+								<id>process-aot</id>
+								<goals><goal>process-aot</goal></goals>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+		<profile>
+			<id>generate-sql-seed</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.codehaus.mojo</groupId>
+						<artifactId>exec-maven-plugin</artifactId>
+						<version>3.6.3</version>
+						<executions>
+							<execution>
+								<id>generate-sql-seed</id>
+								<phase>test-compile</phase>
+								<goals><goal>java</goal></goals>
+								<configuration>
+									<mainClass>dev.danvega.vegacon.seed.SqlSeedGenerator</mainClass>
+									<classpathScope>test</classpathScope>
+									<arguments><argument>${project.basedir}</argument></arguments>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 
 </project>

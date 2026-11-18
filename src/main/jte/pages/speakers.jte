@@ -6,7 +6,7 @@
     <div class="page-head single">
         <div>
             <h1>Speakers</h1>
-            <p class="lede">${speakers.size()} people on the schedule, across three tracks.</p>
+            <p class="lede">${speakers.size()} people on the schedule, across ${dev.danvega.vegacon.submission.Track.values().length} tracks.</p>
         </div>
     </div>
     <div class="speakers lineup">

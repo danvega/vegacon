@@ -2,7 +2,6 @@
 @import dev.danvega.vegacon.submission.Level
 @import dev.danvega.vegacon.submission.TalkForm
 @import dev.danvega.vegacon.submission.Track
-@import gg.jte.support.ForSupport
 @param CfpPage page
 !{var form = page.form();}
 !{var titleProblem = page.problem("title");}
@@ -14,7 +13,7 @@
             <span class="pill pill-${page.badge().style()}">${page.badge().text()}</span>
             <h1>Submit a talk</h1>
             @if(page.open())
-                <p class="lede">You can edit or withdraw it until the CFP closes.</p>
+                <p class="lede">Send your proposal for the organizer to review.</p>
             @endif
         </div>
 
@@ -136,19 +135,18 @@
     </div>
 
     <aside class="aside">
-        <pre class="code"><span class="v">POST</span> /conferences/${page.conference().id()}/submissions
-@if(page.status() == null)
-<span class="c">// 201 Created when every field passes</span>@else
-<span class="err">${page.status()}</span>
-{
-@for(var entry : ForSupport.of(page.response()))  <span class="k">"${entry.get().name()}"</span>: <span class="s">${entry.get().value()}</span>${entry.isLast() ? "" : ","}
-@endfor}@endif</pre>
+        <pre class="code"><span class="v">POST</span> /cfp
+<span class="c">// Form submission, with login and CSRF token</span>
+<span class="c">// Success: 302 Found</span>
+<span class="c">// Location: /my/submissions</span>
+<span class="c">// Invalid form or limit reached: 400 Bad Request</span>
+<span class="c">// CFP not open: 409 Conflict</span></pre>
         @if(page.open())
             <div class="rules">
                 <h2>Rules</h2>
                 <p>Description: ${TalkForm.DESCRIPTION_MIN} to 2,000 characters.</p>
                 <p>Up to ${page.maxSubmissions()} submissions per speaker. You have ${page.mySubmissions()}.</p>
-                <p>Reviewers see your name. Scores are 1 to 5.</p>
+                <p>The organizer reviews your proposal with your name attached.</p>
                 <p>We reply to everyone by ${page.replyBy()}.</p>
             </div>
         @endif

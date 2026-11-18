@@ -11,8 +11,9 @@
             <h1>Schedule</h1>
             <p class="lede">Three rooms, two conference days and a workshop day. All times are ${schedule.zoneName()}.</p>
         </div>
-        <pre class="code"><span class="v">GET</span> /conferences/${schedule.conferenceId()}/schedule?day=<span class="s">${schedule.day().toString()}</span>
-<span class="ok">200 OK</span> · ${schedule.sessionCount()} sessions · ${schedule.rooms().size()} rooms</pre>
+        <pre class="code"><span class="v">GET</span> ${schedule.link(schedule.day(), schedule.track(), schedule.format())}
+<span class="ok">200 OK</span> · text/html
+${schedule.sessionCount()} sessions on this day · ${schedule.rooms().size()} rooms</pre>
     </div>
 
     <nav class="days" aria-label="Days">

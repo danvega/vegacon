@@ -36,6 +36,9 @@ build/
 jte-classes/
 
 ### Local only ###
-# Screenshots of other conference sites, used as design references
-design/references/
+# Design mockups, speaker research, and reference screenshots
+/design/
 .claude/settings.local.json
+# Dan's planning and instructor notes stay on this machine
+/docs/
+/.shipit/

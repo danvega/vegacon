@@ -36,13 +36,9 @@
                 <p><strong>${talk.room()}</strong>@if(talk.seats() != null)<br>${talk.seats()}@endif</p>
             </div>
 
-            <pre class="code"><span class="v">GET</span> /conferences/${talk.conferenceId()}/sessions/${s.id()}
+            <pre class="code"><span class="v">GET</span> /talks/${s.id()}
 <span class="ok">200 OK</span>
-{
-  <span class="k">"title"</span>: <span class="s">"${s.title()}"</span>,
-  <span class="k">"room"</span>: <span class="s">"${talk.room()}"</span>,
-  <span class="k">"startsAt"</span>: <span class="s">"${talk.startsAt()}"</span>
-}</pre>
+Content-Type: text/html</pre>
 
             @if(!talk.alsoNow().isEmpty())
                 <div class="also">

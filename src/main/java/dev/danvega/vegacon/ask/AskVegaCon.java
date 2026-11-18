@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 /**
  * The assistant. One {@link ChatClient} with a system prompt, the {@link ConferenceGuide}
  * tools, and chat memory, so a follow-up like "and after that?" makes sense. The
- * {@link OnTopicGuard} runs first and turns away questions that aren't about VegaCon.
+ * {@link OnTopicGuard} runs a topic heuristic before sending a question to the model.
  */
 @Service
 class AskVegaCon {

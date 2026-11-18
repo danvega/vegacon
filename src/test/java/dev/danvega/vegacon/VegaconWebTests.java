@@ -9,6 +9,8 @@ import dev.danvega.vegacon.conference.ConferenceRepository;
 import dev.danvega.vegacon.speaker.Speaker;
 import dev.danvega.vegacon.speaker.SpeakerRepository;
 import dev.danvega.vegacon.submission.SubmissionRepository;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -64,6 +66,9 @@ class VegaconWebTests {
 	@Autowired
 	SubmissionRepository submissions;
 
+	@Autowired
+	MeterRegistry meters;
+
 	Long conferenceId;
 
 	Long maren;
@@ -86,7 +91,10 @@ class VegaconWebTests {
 		assertThat(mvc.get().uri("/")).hasStatusOk()
 			.bodyText()
 			.contains("VegaCon 2027", "June 8–10, Lakeside Hall, Cleveland, OH", "CFP open until Feb 15, 2027", "Nate Schutta", "Dan Vega",
-					"Cfp.OPEN", "All 24 speakers");
+					"Cora Iberkleid", "Chris DeMars", "DaShaun Carter", "Josh Long", "Alina Yurenko", "James Ward",
+					"Daniel Garnier-Moiroux", "Chris Judd", "Venkat Subramaniam", "Spencer Gibb",
+					"Cfp.OPEN", "All 35 speakers")
+			.doesNotContain("Paul Bakker", "Craig Walls");
 	}
 
 	@Test
@@ -103,7 +111,7 @@ class VegaconWebTests {
 	void scheduleOpensOnTheFirstConferenceDay() {
 		assertThat(mvc.get().uri("/schedule")).hasStatusOk()
 			.bodyText()
-			.contains("Fundamentals of Software Engineering in the age of AI", "Coffee break · Foyer", "17 sessions · 3 rooms",
+			.contains("Fundamentals of Software Engineering in the age of AI", "Coffee break · Foyer", "17 sessions on this day · 3 rooms",
 					"1,200 seats", "9:00 AM", "All times are EDT", "Wed, June 9");
 	}
 
@@ -137,6 +145,18 @@ class VegaconWebTests {
 	void speakerCardsLinkToTheirPage() {
 		assertThat(mvc.get().uri("/")).hasStatusOk().bodyText().contains("href=\"/speakers/" + nate + "\"");
 		assertThat(mvc.get().uri("/speakers")).hasStatusOk().bodyText().contains("href=\"/speakers/" + nate + "\"");
+	}
+
+	@Test
+	void fullSpeakerLineupIsAlphabeticalAndExcludesUnscheduledSpeakers() {
+		speakers.save(new Speaker(null, "Aardvark Unscheduled", "unscheduled@example.com", null, null, null, null, null));
+		assertThat(mvc.get().uri("/speakers")).hasStatusOk().bodyText()
+			.containsSubsequence("Aiko Tanaka", "Alina Yurenko", "Chris DeMars", "Chris Judd", "Cora Iberkleid", "Craig Walls",
+					"Daniel Garnier-Moiroux", "Dan Vega", "James Ward", "Nate Schutta", "Paul Bakker", "Spencer Gibb", "Venkat Subramaniam", "Yuki Sato")
+			.doesNotContain("Aardvark Unscheduled");
+		assertThat(mvc.get().uri("/")).hasStatusOk().bodyText()
+			.containsSubsequence("Nate Schutta", "Dan Vega", "DaShaun Carter", "Josh Long", "Cora Iberkleid", "Chris DeMars",
+					"Alina Yurenko", "James Ward", "Daniel Garnier-Moiroux", "Chris Judd", "Venkat Subramaniam", "Spencer Gibb");
 	}
 
 	@Test
@@ -213,14 +233,44 @@ class VegaconWebTests {
 	}
 
 	@Test
+	void newTalksShowUpInTheMetrics() {
+		double counted = submissionsCounted("java", "talk");
+		double pending = meters.get("vegacon.submissions.pending").gauge().value();
+		assertThat(submit("Records all the way down", LONG_ENOUGH, "JAVA", "TALK")).hasStatus3xxRedirection();
+		assertThat(submissionsCounted("java", "talk")).isEqualTo(counted + 1);
+		assertThat(meters.get("vegacon.submissions.pending").gauge().value()).isEqualTo(pending + 1);
+	}
+
+	@Test
 	void shortDescriptionIsRejected() {
 		long before = mine();
+		double counted = submissionsCounted("java", "talk");
 		String description = "We replaced 60 JPA entities with records and sealed interfaces. This talk shows what got simpler and what didn't.";
 		assertThat(submit("Records all the way down", description, "JAVA", "TALK")).hasStatus(HttpStatus.BAD_REQUEST)
 			.bodyText()
-			.contains("Fix 1 problem before you submit", "Description is too short (" + description.length() + " of 280 characters)",
-					"TOO_SHORT");
+			.contains("Fix 1 problem before you submit", "Description is too short (" + description.length() + " of 280 characters)");
 		assertThat(mine()).isEqualTo(before);
+		assertThat(submissionsCounted("java", "talk")).isEqualTo(counted);
+	}
+
+	@Test
+	void paddingCannotMakeAShortDescriptionPassValidation() {
+		long before = mine();
+		assertThat(submit("Padded abstract", "x" + " ".repeat(279), "JAVA", "TALK"))
+			.hasStatus(HttpStatus.BAD_REQUEST).bodyText()
+			.contains("Description is too short (1 of 280 characters)");
+		assertThat(mine()).isEqualTo(before);
+	}
+
+	@Test
+	void validationAndPersistenceUseTheSameTrimmedText() {
+		String title = "T".repeat(90);
+		String description = "D".repeat(280);
+		assertThat(submit("  " + title + "  ", "\n" + description + "\n", "JAVA", "TALK"))
+			.hasStatus3xxRedirection().hasRedirectedUrl("/my/submissions");
+		assertThat(submissions.findByConferenceIdAndSpeakerIdOrderBySubmittedAtDesc(conferenceId, lena))
+			.filteredOn(s -> s.title().equals(title)).singleElement()
+			.satisfies(s -> assertThat(s.description()).isEqualTo(description));
 	}
 
 	@Test
@@ -250,7 +300,7 @@ class VegaconWebTests {
 		assertThat(mvc.get().uri("/cfp").with(lena())).hasStatusOk().bodyText().contains("CFP closed", "Submissions are closed");
 		assertThat(submit("Too late", LONG_ENOUGH, "JAVA", "TALK")).hasStatus(HttpStatus.CONFLICT)
 			.bodyText()
-			.contains("CFP_CLOSED");
+			.contains("CFP closed", "Submissions are closed");
 		assertThat(mine()).isEqualTo(before);
 	}
 
@@ -274,6 +324,12 @@ class VegaconWebTests {
 	/** Lena, the demo speaker. Her login, lenak, links to her speaker profile. */
 	private static RequestPostProcessor lena() {
 		return user("lenak").roles("SPEAKER");
+	}
+
+	/** The vegacon.submissions counter for one track and format. It doesn't exist until the first one. */
+	private double submissionsCounted(String track, String format) {
+		Counter counter = meters.find("vegacon.submissions").tag("track", track).tag("format", format).counter();
+		return counter == null ? 0 : counter.count();
 	}
 
 	private long mine() {

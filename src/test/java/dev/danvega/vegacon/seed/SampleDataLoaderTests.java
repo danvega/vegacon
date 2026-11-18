@@ -67,8 +67,8 @@ class SampleDataLoaderTests {
 		// 11:59 PM Eastern (EST) on Feb 15 is 4:59 AM UTC on Feb 16
 		assertThat(conference.cfpClosesAt()).isEqualTo(Instant.parse("2027-02-16T04:59:00Z"));
 
-		assertThat(speakers.count()).isEqualTo(24);
-		assertThat(submissions.count()).isEqualTo(43);
+		assertThat(speakers.count()).isEqualTo(35);
+		assertThat(submissions.count()).isEqualTo(54);
 		assertThat(sessions.count()).isEqualTo(39);
 		assertThat(breaks.count()).isEqualTo(7);
 		assertThat(speakers.findByGithubUsername("maren-albrecht").orElseThrow().avatarUrl())
@@ -84,7 +84,7 @@ class SampleDataLoaderTests {
 	@Test
 	void loadingTwiceDoesNotDuplicateAnything() throws Exception {
 		loader.run();
-		assertThat(speakers.count()).isEqualTo(24);
+		assertThat(speakers.count()).isEqualTo(35);
 	}
 
 	@Test

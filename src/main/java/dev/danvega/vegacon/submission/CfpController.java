@@ -46,13 +46,16 @@ class CfpController {
 
 	private final Clock clock;
 
+	private final SubmissionMetrics metrics;
+
 	CfpController(Conferences conferences, SignedInSpeaker signedIn, SubmissionRepository submissions,
-			VegaconProperties properties, Clock clock) {
+			VegaconProperties properties, Clock clock, SubmissionMetrics metrics) {
 		this.conferences = conferences;
 		this.signedIn = signedIn;
 		this.submissions = submissions;
 		this.properties = properties;
 		this.clock = clock;
+		this.metrics = metrics;
 	}
 
 	@GetMapping("/cfp")
@@ -76,13 +79,14 @@ class CfpController {
 		if (problems.isEmpty() && mine >= max) {
 			problems.add(new Problem(null, "LIMIT_REACHED",
 					"You already have " + mine + " submissions for " + conference.name(),
-					"That's the limit. Withdraw one to submit another.", Map.of("max", max)));
+					"You've reached the submission limit for this conference.", Map.of("max", max)));
 		}
 		if (!problems.isEmpty()) {
 			return view(form, problems, HttpStatus.BAD_REQUEST);
 		}
 
 		Submission saved = submissions.save(form.toSubmission(conference.requireId(), me.requireId(), now));
+		metrics.submitted(saved);
 		redirect.addFlashAttribute("submitted", saved.title());
 		return new ModelAndView("redirect:/my/submissions");
 	}

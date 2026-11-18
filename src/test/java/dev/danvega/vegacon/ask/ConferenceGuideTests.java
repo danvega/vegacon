@@ -15,9 +15,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 /**
  * The tools the model calls, checked directly against the seed data. Uses the normal app
- * settings, where there's no OpenAI key.
+ * settings with an explicit missing-key sentinel, regardless of the developer's environment.
  */
-@SpringBootTest
+@SpringBootTest(properties = "spring.ai.openai.api-key=missing")
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class ConferenceGuideTests {

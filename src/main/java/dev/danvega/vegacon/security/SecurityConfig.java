@@ -32,7 +32,7 @@ class SecurityConfig {
 			// The public site: anyone can read it
 			.requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.svg", "/error").permitAll()
 			.requestMatchers(HttpMethod.GET, "/", "/schedule", "/speakers", "/speakers/*", "/talks/*",
-					"/code-of-conduct", "/contact", "/sponsorship")
+					"/code-of-conduct", "/contact", "/sponsorship", "/features")
 			.permitAll()
 			// The schedule API, for the mobile app
 			.requestMatchers(HttpMethod.GET, "/api/schedule", "/api/*/schedule", "/api/versions").permitAll()

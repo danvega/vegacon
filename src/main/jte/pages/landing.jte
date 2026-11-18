@@ -55,13 +55,13 @@
     </section>
 
     <section class="section" aria-labelledby="tracks">
-        <div class="section-head"><h2 id="tracks">Three tracks</h2></div>
+        <div class="section-head"><h2 id="tracks">${page.tracks().size()} tracks</h2></div>
         <div class="tracks">
             @for(var summary : page.tracks())
                 <div class="track-card track-${summary.track().css()}">
                     <h3><span class="dot"></span>${summary.track().label()}</h3>
                     <p>${summary.track().blurb()}</p>
-                    <a href="/schedule?track=${summary.track().name()}">${summary.sessions()} sessions →</a>
+                    <a href="/schedule?track=${summary.track().name()}">${summary.sessions()} ${summary.sessions() == 1 ? "session" : "sessions"} →</a>
                 </div>
             @endfor
         </div>

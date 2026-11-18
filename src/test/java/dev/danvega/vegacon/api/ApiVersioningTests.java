@@ -74,7 +74,9 @@ class ApiVersioningTests {
 		assertThat(mvc.get().uri("/api/versions")).hasStatusOk()
 			.bodyJson()
 			.extractingPath("$.versions[0].message")
-			.isEqualTo("Version 1 goes away on January 31, 2027. Switch to version 2, which lists every speaker on a session.");
+			.isEqualTo("Version 1 has an announced sunset of January 31, 2027."
+					+ " This demo sends deprecation headers but keeps version 1 available."
+					+ " Switch to version 2, which lists every speaker on a session.");
 	}
 
 	@Test

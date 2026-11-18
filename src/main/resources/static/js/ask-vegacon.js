@@ -144,5 +144,9 @@
   root.querySelector('.ask-close').addEventListener('click', () => { setOpen(false); toggle.focus(); });
   panel.addEventListener('keydown', e => { if (e.key === 'Escape') { setOpen(false); toggle.focus(); } });
   suggest.addEventListener('click', e => { if (e.target.closest('button')) ask(e.target.closest('button').textContent); });
+  // Any link with data-ask-open opens the chat, like "Open the chat" on the features page
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-ask-open]')) { e.preventDefault(); setOpen(true); }
+  });
   form.addEventListener('submit', e => { e.preventDefault(); ask(input.value); });
 })();

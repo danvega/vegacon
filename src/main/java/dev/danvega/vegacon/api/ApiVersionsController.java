@@ -18,8 +18,9 @@ class ApiVersionsController {
 	Versions versions() {
 		return new Versions("2", List.of(
 				new Version("1", "deprecated", ApiVersions.V1_SUNSET.toLocalDate(),
-						"Version 1 goes away on " + ApiVersions.sunsetDay()
-								+ ". Switch to version 2, which lists every speaker on a session."),
+						"Version 1 has an announced sunset of " + ApiVersions.sunsetDay()
+								+ ". This demo sends deprecation headers but keeps version 1 available."
+								+ " Switch to version 2, which lists every speaker on a session."),
 				new Version("2", "current", null, "Lists every speaker on a session.")));
 	}
 

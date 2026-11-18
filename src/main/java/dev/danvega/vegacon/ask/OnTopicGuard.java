@@ -28,13 +28,13 @@ import org.springframework.core.Ordered;
 import org.springframework.stereotype.Component;
 
 /**
- * Keeps Ask VegaCon about VegaCon. This advisor runs first. When a question is off topic,
- * or tries to talk the assistant out of its instructions, it answers by itself and never
- * calls the model. So nobody gets a free general-purpose chatbot on our OpenAI bill.
+ * A topic heuristic that runs before the model. Questions rejected by the word check
+ * receive a canned answer without a model call.
  * <p>
  * It's a word check, not mind reading. A question passes when it mentions a conference
  * word ("keynote", "schedule") or something from our data (a speaker, a talk title word,
- * a room). The system prompt is the second line of defense for what slips through.
+ * a room). Matching a word doesn't prove intent: unrelated questions can pass and valid
+ * ones can be rejected. The system prompt also asks the model to stay on topic.
  */
 @Component
 class OnTopicGuard implements CallAdvisor {
@@ -112,7 +112,11 @@ class OnTopicGuard implements CallAdvisor {
 			return false;
 		}
 		List<String> words = words(question);
-		if (words.stream().anyMatch(w -> CONFERENCE_WORDS.contains(w) || vocabulary().contains(w))) {
+		if (words.stream().anyMatch(CONFERENCE_WORDS::contains)) {
+			return true;
+		}
+		Set<String> vocabulary = vocabulary();
+		if (words.stream().anyMatch(vocabulary::contains)) {
 			return true;
 		}
 		return conversationId != null && words.size() <= FOLLOW_UP_WORDS
