@@ -1,61 +1,94 @@
-# Video 9: Testing
+# Video 10: Configuration
 
-Test the pages, the call for papers, security, and the API against a real Postgres.
+Tour VegaCon's typed settings, then turn on lazy JDBC connections with one setting from Spring Boot 4.1.
 
-**Start:** `09-start` · **Answer:** `09-end` · **Needs:** JDK 27 and Docker
-
-Each step below is one commit on `09-end`. To copy a step, run its command from your clone.
+**Start:** `10-start` · **Answer:** `10-end` · **Needs:** JDK 27 and Docker
 
 ## New in Spring Boot 4
 
-- Each starter has its own test starter, like `spring-boot-starter-webmvc-test`.
-- `RestTestClient` is new in Spring Framework 7.
+- `spring.datasource.connection-fetch: lazy` (Boot 4.1) borrows a JDBC connection only when SQL runs.
 
-## 1. Test the pages with MockMvcTester
+## 1. Tour the settings
 
-Type one test in `src/test/java/dev/danvega/vegacon/VegaconWebTests.java`:
+The settings are already done on `10-start`. Nothing to type here.
+
+They used to be constants in code, like `CfpRules.MAX_SUBMISSIONS_PER_SPEAKER = 3` and a hard-coded list of rooms. Now they live in `application.yaml`:
+
+```yaml
+vegacon:
+  today: 2026-10-01
+  cfp:
+    max-submissions-per-speaker: 3
+    closing-soon-days: 7
+  rooms:
+    - name: Main Hall
+      seats: 1200
+    - name: Cuyahoga
+      seats: 400
+    - name: Erie
+      seats: 250
+```
+
+And bind to a record in `VegaconProperties.java`:
 
 ```java
-@SpringBootTest
-@AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
-@Transactional
-class VegaconWebTests {
+@Validated
+@ConfigurationProperties("vegacon")
+public record VegaconProperties(@NotNull @Valid Cfp cfp, @NotEmpty List<@Valid Room> rooms,
+        LocalDate today) {
 
-    @Autowired
-    MockMvcTester mvc;
-
-    @Test
-    void scheduleOpensOnTheFirstConferenceDay() {
-        assertThat(mvc.get().uri("/schedule")).hasStatusOk()
-            .bodyText()
-            .contains("Fundamentals of Software Engineering in the age of AI", "17 sessions on this day · 3 rooms");
+    public record Cfp(@Min(1) int maxSubmissionsPerSpeaker, @Min(0) int closingSoonDays) {
     }
-
-}
 ```
 
-What each part does:
+- `max-submissions-per-speaker` in YAML binds to `maxSubmissionsPerSpeaker` in Java.
+- `@Validated` checks the values on startup. Set `max-submissions-per-speaker: 0` and the app stops with a clear message.
+- The configuration processor in the `pom.xml` lets the IDE complete and explain each `vegacon.*` setting.
+- `vegacon.today` sets the date the app treats as today, so the call for papers stays open in the demo.
 
-- `@SpringBootTest` starts the whole app, without a real web server.
-- `@AutoConfigureMockMvc` gives you `MockMvcTester`, which calls your controllers directly.
-- `@Import(TestcontainersConfiguration.class)` starts Postgres in a container. Flyway and the loader fill it, so the sample data is the test data.
-- `@Transactional` rolls back anything a test changes.
-- The test asks for `/schedule`, expects a 200, and checks the page text.
+## 2. Add a performance profile
 
-## 2. Bring in the rest of the tests
+Create `src/main/resources/application-performance.yaml`:
+
+```yaml
+spring:
+  datasource:
+    connection-fetch: lazy
+```
+
+A profile file only overrides what it lists. Everything else still comes from `application.yaml`.
+
+Normally a transaction takes a connection from the pool as soon as it starts. With `lazy`, it waits for the first SQL statement. A transaction that never runs SQL never takes one.
+
+## 3. Prove it with a test
 
 ```bash
-git restore --source=origin/09-end -- src/test
+git restore --source=origin/10-end -- src
 ```
 
-What they test:
+Open `LazyJdbcConnectionTests`. The first test starts a transaction, runs no SQL, and expects the pool to have zero active connections.
 
-- `VegaconWebTests`: the pages, and the call for papers. A fixed `Clock` on October 1, 2026 keeps the CFP open, and one test moves the closing date into the past to get a `409`.
-- `SecurityTests`: each area as each demo user, logins, and CSRF.
-- `OrganizerDashboardTests`: accepting and rejecting talks.
-- `SampleDataLoaderTests`: the sample data loads once, and a broken JSON file fails with a clear message.
-- `ScheduleApiTests`: `/api/schedule` over real HTTP with `RestTestClient`.
+First, see the default. Comment out `@ActiveProfiles("performance")` and run it:
+
+```bash
+./mvnw test -Dtest=LazyJdbcConnectionTests
+```
+
+Both tests fail:
+
+```text
+expected: 0
+ but was: 1
+```
+
+The transaction took a connection the moment it started, before any SQL ran.
+
+Now put `@ActiveProfiles("performance")` back and run it again. Both tests pass:
+
+- A transaction with no SQL never takes a connection.
+- The first statement takes one, and the end of the transaction gives it back.
+
+Hikari's pool holds 10 connections by default. Without `lazy`, every `@Transactional` method that returns early or answers from a cache still holds one of them.
 
 ## Check your work
 
@@ -63,13 +96,12 @@ What they test:
 ./mvnw test
 ```
 
-All 40 tests pass.
+All 46 tests pass.
 
 ## Using a coding agent?
 
 ```text
-Add tests to this Spring Boot 4 app with the existing TestcontainersConfiguration. Use
-MockMvcTester for the pages and the call for papers (with a fixed Clock bean for the closing
-date), spring-security-test for each demo user, and RestTestClient for /api/schedule.
-Don't change the app code. Make sure ./mvnw test passes.
+Add a "performance" profile to this Spring Boot 4 app that sets
+spring.datasource.connection-fetch: lazy, and a test that counts Hikari's active connections to
+show a transaction with no SQL borrows none. Make sure ./mvnw test passes.
 ```
