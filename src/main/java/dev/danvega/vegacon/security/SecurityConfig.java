@@ -4,10 +4,22 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
  * Secure by default: every request needs a login, except what's opened up here.
+ * <p>
+ * Three kinds of users:
+ * <ul>
+ * <li>{@code SPEAKER}: submits talks to the call for papers</li>
+ * <li>{@code ATTENDEE}: needs an account to get a ticket</li>
+ * <li>{@code ORGANIZER}: runs the conference</li>
+ * </ul>
  */
 @Configuration(proxyBeanMethods = false)
 class SecurityConfig {
@@ -20,12 +32,26 @@ class SecurityConfig {
 			.requestMatchers(HttpMethod.GET, "/", "/schedule", "/speakers", "/speakers/*", "/talks/*").permitAll()
 			// The schedule API, for the mobile app
 			.requestMatchers(HttpMethod.GET, "/api/schedule").permitAll()
-			// Everything else needs a login
+			// Everything else needs the right role
+			.requestMatchers("/tickets/**").hasRole("ATTENDEE")
 			.anyRequest().authenticated())
 			// Our own login page, in the VegaCon theme, instead of Spring's default one
 			.formLogin(form -> form.loginPage("/login").permitAll())
 			.logout(logout -> logout.logoutSuccessUrl("/"));
 		return http.build();
+	}
+
+	/**
+	 * Demo users, one per role, kept in memory. It's a demo, so there are no real accounts.
+	 */
+	@Bean
+	UserDetailsService users() {
+		PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
+		return new InMemoryUserDetailsManager(
+				User.withUsername("dvega").password(encoder.encode("dvega")).roles("ORGANIZER").build(),
+				// A speaker logs in with their GitHub username, which links them to their speaker profile
+				User.withUsername("lenak").password(encoder.encode("lenak")).roles("SPEAKER").build(),
+				User.withUsername("jordan").password(encoder.encode("jordan")).roles("ATTENDEE").build());
 	}
 
 }
