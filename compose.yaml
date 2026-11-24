@@ -1,3 +1,7 @@
+# Docker Compose names a project after its folder by default. Your own course app is probably in a
+# folder called vegacon too, so give the finished app its own name. Then the two never share a database.
+name: vegacon-finished
+
 services:
   postgres:
     image: 'postgres:18'

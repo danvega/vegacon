@@ -34,13 +34,22 @@ You don't need to install Maven. The project includes the Maven wrapper (`./mvnw
 
 ## Run it
 
-1. Point `JAVA_HOME` at JDK 27. On macOS:
+1. Make sure Maven runs on JDK 27. The `java.version` in the pom only sets the version the code compiles for. It doesn't pick the JDK that runs Maven.
+
+   With [SDKMAN!](https://sdkman.io), run this in the project folder. The `.sdkmanrc` file picks Oracle JDK 27, and `sdk env install` downloads it if you don't have it yet:
+
+   ```sh
+   sdk env install
+   sdk env
+   ```
+
+   Without SDKMAN!, point `JAVA_HOME` at JDK 27. On macOS:
 
    ```sh
    export JAVA_HOME=$(/usr/libexec/java_home -v 27)
    ```
 
-   Run `./mvnw -v` to check which Java version Maven uses.
+   Run `./mvnw -v` to check which Java version Maven uses. If it's older than 27, the build fails with `release version 27 not supported`.
 
 2. From the project folder, start the app:
 
@@ -227,7 +236,7 @@ When you're done, go back to normal with `./mvnw clean spring-boot:run`.
 
 ## Troubleshooting
 
-- **Maven uses the wrong Java.** Check `JAVA_HOME` and run `./mvnw -v`.
+- **Maven uses the wrong Java** (`release version 27 not supported`). Run `sdk env`, or check `JAVA_HOME`, then run `./mvnw -v`.
 - **Port 3000 is taken.** Grafana needs it. Stop whatever uses it, or change `3000:3000` in `compose.yaml` to another port, such as `3001:3000`.
 - **The app won't start from your IDE after `./mvnw spring-boot:run`.** Run `./mvnw process-resources`, or rebuild the project in your IDE.
 - **IntelliJ can't build after an AOT build.** It reports missing classes such as `OtelCurrentTraceContext` in a `__BeanDefinitions.java` file. IntelliJ compiles the generated AOT code without the runtime-only jars. Run `./mvnw clean`, then Build → Rebuild Project.
