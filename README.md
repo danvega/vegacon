@@ -6,7 +6,7 @@ The conference isn't real, but the app is. It has a schedule, speaker pages, a c
 
 ## What's inside
 
-**The stack:** Spring Boot 4.1 on Java 27, Spring MVC with JTE templates, Spring Data JDBC, PostgreSQL 18, Flyway, Spring Security, Spring AI, and OpenTelemetry with Grafana. Pages render on the server with plain CSS and a little JavaScript.
+**The stack:** Spring Boot 4.2 on Java 27, Spring MVC with JTE templates, Spring Data JDBC, PostgreSQL 18, Flyway, Spring Security, Spring AI, and OpenTelemetry with Grafana. Pages render on the server with plain CSS and a little JavaScript.
 
 **Spring Boot 4 features you can see working:**
 

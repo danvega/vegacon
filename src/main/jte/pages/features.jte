@@ -2,7 +2,7 @@
 !{record Feature(String tag, String css, String name, String what, String linkText, String href) {}}
 !{var stack = java.util.List.of(
     new Tool("Java 27", "The latest JDK: records, pattern matching, and virtual threads."),
-    new Tool("Spring Boot 4.1", "On Spring Framework 7. The heart of the app."),
+    new Tool("Spring Boot 4.2", "On Spring Framework 7. The heart of the app."),
     new Tool("JTE", "Java Template Engine. Typed templates that compile to Java."),
     new Tool("PostgreSQL 18", "Runs in Docker. Spring Boot starts it for you."),
     new Tool("Flyway", "Versioned SQL migrations for the schema."),

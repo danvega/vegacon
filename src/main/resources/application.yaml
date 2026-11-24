@@ -31,7 +31,7 @@ spring:
       chat:
         model: gpt-6-luna
         # gpt-6-luna can't mix reasoning with tool calls on /v1/chat/completions, the only
-        # OpenAI API Spring AI 2.0.1 uses. Turn reasoning off so the tools work.
+        # OpenAI API Spring AI 2.0 uses. Turn reasoning off so the tools work.
         reasoning-effort: none
     model:
       # The OpenAI starter turns on six models. We only chat, so turn the rest off.
