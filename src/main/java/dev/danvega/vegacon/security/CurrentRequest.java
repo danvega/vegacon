@@ -26,6 +26,14 @@ public final class CurrentRequest {
 		return authentication.getName();
 	}
 
+	/** True when the logged-in user has this role, like "ORGANIZER". */
+	public static boolean hasRole(String role) {
+		var authentication = SecurityContextHolder.getContext().getAuthentication();
+		return authentication != null && authentication.getAuthorities()
+			.stream()
+			.anyMatch(authority -> ("ROLE_" + role).equals(authority.getAuthority()));
+	}
+
 	/** The logged-in user for the nav, or null for an anonymous visitor. */
 	public static CurrentUser user() {
 		RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
