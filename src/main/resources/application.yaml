@@ -1,6 +1,10 @@
 spring:
   application:
     name: vegacon
+  threads:
+    virtual:
+      # Every request runs on a virtual thread. The connection pool still caps the database.
+      enabled: true
   docker:
     compose:
       # Start Postgres if it isn't running, but never stop it on shutdown. Other apps and
