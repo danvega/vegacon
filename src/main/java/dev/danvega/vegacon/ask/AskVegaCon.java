@@ -12,7 +12,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * The assistant. One {@link ChatClient} with a system prompt, the {@link ConferenceGuide}
- * tools, and chat memory, so a follow-up like "and after that?" makes sense.
+ * tools, and chat memory, so a follow-up like "and after that?" makes sense. The
+ * {@link OnTopicGuard} runs a topic heuristic before sending a question to the model.
  */
 @Service
 class AskVegaCon {
@@ -27,12 +28,12 @@ class AskVegaCon {
 
 	private final boolean hasKey;
 
-	AskVegaCon(ChatClient.Builder builder, ChatMemory memory, ConferenceGuide guide,
+	AskVegaCon(ChatClient.Builder builder, ChatMemory memory, ConferenceGuide guide, OnTopicGuard onTopic,
 			@Value("classpath:prompts/ask-vegacon.md") Resource systemPrompt,
 			@Value("${spring.ai.openai.api-key}") String apiKey) {
 		this.chat = builder.defaultSystem(systemPrompt)
 			.defaultTools(guide)
-			.defaultAdvisors(MessageChatMemoryAdvisor.builder(memory).build())
+			.defaultAdvisors(onTopic, MessageChatMemoryAdvisor.builder(memory).build())
 			.build();
 		this.memory = memory;
 		this.hasKey = !NO_KEY.equals(apiKey);
