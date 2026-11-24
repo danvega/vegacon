@@ -57,6 +57,17 @@ class GitHubSyncTests {
 	}
 
 	@Test
+	void aFailedCallIsRetried() {
+		// Every 2nd request fails. One at a time, that's each speaker after the first.
+		fakeGitHub.reset(Duration.ofMillis(10), 2);
+
+		SyncResult result = sync.refresh(Mode.ONE_AT_A_TIME);
+
+		assertThat(result.retried()).isEqualTo(onGitHub - 1);
+		assertThat(result.failed()).isZero();
+	}
+
+	@Test
 	void aChangedProfileIsSaved() {
 		Speaker maren = speakers.findByGithubUsername("maren-albrecht").orElseThrow();
 		speakers.save(new Speaker(maren.id(), maren.name(), maren.email(), maren.jobTitle(), maren.company(),
