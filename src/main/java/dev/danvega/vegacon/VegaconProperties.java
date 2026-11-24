@@ -1,5 +1,6 @@
 package dev.danvega.vegacon;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 
@@ -19,10 +20,13 @@ import org.springframework.validation.annotation.Validated;
  *
  * @param cfp rules for the call for papers
  * @param rooms conference rooms and their seating capacities
+ * @param today the date the app treats as today, so the demo keeps working after the real call for
+ * papers closes; leave it out to use the real date
  */
 @Validated
 @ConfigurationProperties("vegacon")
-public record VegaconProperties(@NotNull @Valid Cfp cfp, @NotEmpty List<@Valid Room> rooms) {
+public record VegaconProperties(@NotNull @Valid Cfp cfp, @NotEmpty List<@Valid Room> rooms,
+		LocalDate today) {
 
 	/**
 	 * @param maxSubmissionsPerSpeaker maximum number of talks a speaker can submit; at least 1

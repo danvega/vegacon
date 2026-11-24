@@ -14,6 +14,10 @@ gg:
     trim-control-structures: true
 
 vegacon:
+  # The date the app treats as today. VegaCon's call for papers closes on Feb 15, 2027, so
+  # without this the "submit a talk" demo stops working after that day. The time of day stays
+  # real. Remove this line to use the real date.
+  today: 2026-10-01
   cfp:
     max-submissions-per-speaker: 3
     closing-soon-days: 7
