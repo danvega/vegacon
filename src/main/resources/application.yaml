@@ -1,6 +1,11 @@
 spring:
   application:
     name: vegacon
+  mvc:
+    apiversion:
+      # The first mobile app never sent a version. Treat a missing version as 1.
+      # How clients send a version is set in ApiVersioningConfig.
+      default: 1
   threads:
     virtual:
       # Every request runs on a virtual thread. The connection pool still caps the database.
