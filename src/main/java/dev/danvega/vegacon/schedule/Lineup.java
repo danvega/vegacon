@@ -37,19 +37,19 @@ public class Lineup {
 		Map<Long, SpeakerCard> cards = new LinkedHashMap<>();
 		program.talks(conference).stream()
 			.sorted(Comparator.comparing((ScheduledTalk t) -> t.submission().format() != Format.KEYNOTE))
-			.forEach(t -> cards.putIfAbsent(t.speaker().id(), new SpeakerCard(t.speaker(), t.submission().track())));
+			.forEach(t -> cards.putIfAbsent(t.speaker().requireId(), new SpeakerCard(t.speaker(), t.submission().track())));
 		return List.copyOf(cards.values());
 	}
 
 	/** The public lineup, ordered by name in the database. */
 	public List<SpeakerCard> speakersByName(Conference conference) {
 		var cards = speakers(conference).stream()
-			.collect(Collectors.toMap(card -> card.speaker().id(), card -> card));
+			.collect(Collectors.toMap(card -> card.speaker().requireId(), card -> card));
 		if (cards.isEmpty()) {
 			return List.of();
 		}
 		return speakers.findByIdInOrderByNameAsc(cards.keySet()).stream()
-			.map(speaker -> Objects.requireNonNull(cards.get(speaker.id())))
+			.map(speaker -> Objects.requireNonNull(cards.get(speaker.requireId())))
 			.toList();
 	}
 
@@ -60,7 +60,7 @@ public class Lineup {
 	public Optional<SpeakerProfile> speaker(Conference conference, Long speakerId) {
 		ZoneId zone = conference.zone();
 		List<ScheduledTalk> talks = program.talks(conference).stream()
-			.filter(t -> t.speaker().id().equals(speakerId))
+			.filter(t -> t.speaker().requireId().equals(speakerId))
 			.toList();
 		if (talks.isEmpty()) {
 			return Optional.empty();

@@ -1,16 +1,25 @@
 package dev.danvega.vegacon.speaker;
 
+import java.util.Objects;
+
+import org.jspecify.annotations.Nullable;
+
 import org.springframework.data.annotation.Id;
 
 public record Speaker(
-		@Id Long id,
+		@Id @Nullable Long id,
 		String name,
 		String email,
-		String jobTitle,
-		String company,
-		String bio,
-		String githubUsername,
-		String avatarUrl) {
+		@Nullable String jobTitle,
+		@Nullable String company,
+		@Nullable String bio,
+		@Nullable String githubUsername,
+		@Nullable String avatarUrl) {
+
+	/** The id of a saved row. It's only null before the first save. */
+	public Long requireId() {
+		return Objects.requireNonNull(id, "Speaker isn't saved yet, so it has no id");
+	}
 
 	/** "Staff Engineer, Northwind", or just the part we have. */
 	public String headline() {

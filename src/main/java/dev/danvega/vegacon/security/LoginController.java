@@ -1,5 +1,7 @@
 package dev.danvega.vegacon.security;
 
+import org.jspecify.annotations.Nullable;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 class LoginController {
 
 	@GetMapping("/login")
-	String login(@RequestParam(required = false) String error, Model model) {
+	String login(@RequestParam(required = false) @Nullable String error, Model model) {
 		model.addAttribute("failed", error != null);
 		return "pages/login";
 	}

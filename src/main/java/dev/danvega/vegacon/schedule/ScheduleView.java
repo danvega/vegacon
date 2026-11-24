@@ -7,6 +7,7 @@ import dev.danvega.vegacon.VegaconProperties.Room;
 import dev.danvega.vegacon.submission.Format;
 import dev.danvega.vegacon.submission.Level;
 import dev.danvega.vegacon.submission.Track;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One day of the schedule, ready to render.
@@ -16,8 +17,8 @@ public record ScheduleView(
 		List<Day> days,
 		LocalDate day,
 		String zoneName,
-		Track track,
-		Format format,
+		@Nullable Track track,
+		@Nullable Format format,
 		List<Format> formats,
 		List<Room> rooms,
 		List<Row> rows,
@@ -29,7 +30,7 @@ public record ScheduleView(
 	}
 
 	/** A link to this page with other filters. Null means "all". */
-	public String link(LocalDate day, Track track, Format format) {
+	public String link(LocalDate day, @Nullable Track track, @Nullable Format format) {
 		StringBuilder url = new StringBuilder("/schedule?day=").append(day);
 		if (track != null) {
 			url.append("&track=").append(track.name());
@@ -52,7 +53,7 @@ public record ScheduleView(
 	}
 
 	/** Talks side by side, one cell per room. A null cell is an empty room. */
-	public record Slot(String startsAt, String endsAt, List<Card> cells) implements Row {
+	public record Slot(String startsAt, String endsAt, List<@Nullable Card> cells) implements Row {
 	}
 
 	/** A keynote across every room. */

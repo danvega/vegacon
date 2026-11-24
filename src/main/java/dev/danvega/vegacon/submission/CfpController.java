@@ -72,7 +72,7 @@ class CfpController {
 		}
 
 		List<Problem> problems = problems(result, form);
-		long mine = submissions.countByConferenceIdAndSpeakerIdAndStatusNot(conference.id(), me.id(), Status.WITHDRAWN);
+		long mine = submissions.countByConferenceIdAndSpeakerIdAndStatusNot(conference.requireId(), me.requireId(), Status.WITHDRAWN);
 		int max = properties.cfp().maxSubmissionsPerSpeaker();
 		if (problems.isEmpty() && mine >= max) {
 			problems.add(new Problem(null, "LIMIT_REACHED",
@@ -83,7 +83,7 @@ class CfpController {
 			return view(form, problems, HttpStatus.BAD_REQUEST);
 		}
 
-		Submission saved = submissions.save(form.toSubmission(conference.id(), me.id(), now));
+		Submission saved = submissions.save(form.toSubmission(conference.requireId(), me.requireId(), now));
 		redirect.addFlashAttribute("submitted", saved.title());
 		return new ModelAndView("redirect:/my/submissions");
 	}
@@ -98,7 +98,7 @@ class CfpController {
 			.toList();
 		var page = new CfpPage(conference, CfpBadge.withTime(conference, now, properties.cfp().closingSoonDays()), me, form,
 				problems, formats,
-				submissions.countByConferenceIdAndSpeakerIdAndStatusNot(conference.id(), me.id(), Status.WITHDRAWN),
+				submissions.countByConferenceIdAndSpeakerIdAndStatusNot(conference.requireId(), me.requireId(), Status.WITHDRAWN),
 				properties.cfp().maxSubmissionsPerSpeaker(),
 				CLOSED_AT.format(conference.cfpClosesAt().atZone(conference.zone())),
 				DAY.format(conference.cfpClosesAt().atZone(conference.zone()).toLocalDate().plusWeeks(4)));

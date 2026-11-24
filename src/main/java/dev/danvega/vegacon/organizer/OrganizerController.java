@@ -54,7 +54,7 @@ class OrganizerController {
 	@GetMapping("/organizer")
 	String dashboard(Model model) {
 		Conference conference = conferences.current();
-		Long id = conference.id();
+		Long id = conference.requireId();
 		List<OrganizerDashboard.Count> counts = List.of(
 				count(id, Status.SUBMITTED, "Need a decision"), count(id, Status.ACCEPTED, "Accepted"),
 				count(id, Status.REJECTED, "Rejected"), count(id, Status.WITHDRAWN, "Withdrawn"));

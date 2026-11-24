@@ -21,6 +21,8 @@ import dev.danvega.vegacon.schedule.ScheduleView.Slot;
 import dev.danvega.vegacon.submission.Format;
 import dev.danvega.vegacon.submission.Track;
 
+import org.jspecify.annotations.Nullable;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -43,8 +45,8 @@ class Schedule {
 		this.properties = properties;
 	}
 
-	ScheduleView day(Conference conference, LocalDate requested, Track track,
-			Format format) {
+	ScheduleView day(Conference conference, @Nullable LocalDate requested, @Nullable Track track,
+			@Nullable Format format) {
 		ZoneId zone = conference.zone();
 		List<ScheduledTalk> talks = program.talks(conference);
 		List<Day> days = days(conference, talks);
@@ -73,25 +75,25 @@ class Schedule {
 				rows.add(Map.entry(start, row));
 			}
 		});
-		breaks.findByConferenceIdOrderByStartsAt(conference.id()).stream()
+		breaks.findByConferenceIdOrderByStartsAt(conference.requireId()).stream()
 			.filter(b -> dayOf(b.startsAt(), zone).equals(day))
 			.forEach(b -> rows.add(Map.entry(b.startsAt(), new Pause(Times.time(b.startsAt(), zone), Times.time(b.endsAt(), zone), b.label()))));
 		rows.sort(Map.Entry.comparingByKey());
 
 		String zoneName = Times.ZONE.format(day.atStartOfDay(zone));
-		return new ScheduleView(conference.id(), days, day, zoneName, track, format, formats, rooms,
+		return new ScheduleView(conference.requireId(), days, day, zoneName, track, format, formats, rooms,
 				rows.stream().map(Map.Entry::getValue).toList(), today.size());
 	}
 
-	private Row row(List<ScheduledTalk> group, List<Room> rooms, Track track,
-			Format format, ZoneId zone) {
+	private @Nullable Row row(List<ScheduledTalk> group, List<Room> rooms, @Nullable Track track,
+			@Nullable Format format, ZoneId zone) {
 		ScheduledTalk first = group.getFirst();
 		String starts = Times.time(first.session().startsAt(), zone);
 		String ends = Times.time(first.session().endsAt(), zone);
 		if (first.submission().format() == Format.KEYNOTE) {
 			return matches(first, track, format) ? new Plenary(starts, ends, card(first)) : null;
 		}
-		List<Card> cells = new ArrayList<>();
+		List<@Nullable Card> cells = new ArrayList<>();
 		for (Room room : rooms) {
 			cells.add(group.stream()
 				.filter(t -> t.session().room().equals(room.name()) && matches(t, track, format))
@@ -102,14 +104,14 @@ class Schedule {
 		return cells.stream().allMatch(c -> c == null) ? null : new Slot(starts, ends, cells);
 	}
 
-	private static boolean matches(ScheduledTalk talk, Track track, Format format) {
+	private static boolean matches(ScheduledTalk talk, @Nullable Track track, @Nullable Format format) {
 		return (track == null || talk.submission().track() == track)
 				&& (format == null || talk.submission().format() == format);
 	}
 
 	private static Card card(ScheduledTalk talk) {
 		var s = talk.submission();
-		return new Card(s.id(), s.title(), talk.speaker().name(), s.track(), s.format(), s.level(), talk.session().room());
+		return new Card(s.requireId(), s.title(), talk.speaker().name(), s.track(), s.format(), s.level(), talk.session().room());
 	}
 
 	/** Configured rooms first, in order, then any room that only shows up in the data. */
