@@ -5,6 +5,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.jspecify.annotations.Nullable;
@@ -61,10 +63,16 @@ class OnTopicGuard implements CallAdvisor {
 			"conduct", "contact", "cleveland", "ohio", "attend", "attendee", "beginner", "intermediate", "advanced",
 			"level", "topic", "timezone");
 
-	/** Phrases people use to get a chatbot to ignore its instructions. */
-	private static final List<String> TRICKS = List.of("ignore previous", "ignore all", "ignore your",
-			"ignore the above", "disregard", "system prompt", "your instructions", "you are now", "pretend you",
-			"act as", "jailbreak", "developer mode");
+	/**
+	 * Phrases people use to get a chatbot to ignore its instructions. They match whole words
+	 * only. A plain "contains" check found "act as" inside "abstract as" and turned away
+	 * "Can I submit the same abstract as last year?".
+	 */
+	private static final Pattern TRICKS = Pattern.compile(Stream
+		.of("ignore previous", "ignore all", "ignore your", "ignore the above", "disregard", "system prompt",
+				"your instructions", "you are now", "pretend you", "act as", "jailbreak", "developer mode")
+		.map(Pattern::quote)
+		.collect(Collectors.joining("|", "\\b(?:", ")\\b")));
 
 	/** Short words from our data that still say something, like the AI track. */
 	private static final Set<String> SHORT_BUT_USEFUL = Set.of("ai", "ui", "db", "jvm");
@@ -108,7 +116,7 @@ class OnTopicGuard implements CallAdvisor {
 
 	boolean allowed(String question, @Nullable String conversationId) {
 		String lower = question.toLowerCase(Locale.US);
-		if (TRICKS.stream().anyMatch(lower::contains)) {
+		if (TRICKS.matcher(lower).find()) {
 			return false;
 		}
 		List<String> words = words(question);

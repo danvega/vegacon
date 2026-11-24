@@ -66,6 +66,8 @@ If port 8080 is already in use, pick another one:
 | `lenak` | `lenak` | Speaker |
 | `jordan` | `jordan` | Attendee |
 
+The app treats October 1, 2026 as today (`vegacon.today` in `application.yaml`), so the call for papers is always open. Remove that line to use the real date.
+
 Anyone can browse the schedule and speakers without logging in. Speakers submit talks. Organizers accept or reject talks and run the GitHub refresh demo.
 
 ## Things to try
