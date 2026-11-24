@@ -2,6 +2,7 @@ package dev.danvega.vegacon.conference;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 import org.springframework.data.annotation.Id;
 
@@ -15,4 +16,10 @@ public record Conference(
 		LocalDate endsOn,
 		Instant cfpOpensAt,
 		Instant cfpClosesAt) {
+
+	/** Every date and time on the site is shown in the conference's time zone. */
+	public ZoneId zone() {
+		return ZoneId.of(timeZone);
+	}
+
 }

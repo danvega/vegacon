@@ -2,6 +2,16 @@ package dev.danvega.vegacon.submission;
 
 public enum Level {
 
-	BEGINNER, INTERMEDIATE, ADVANCED
+	BEGINNER("Beginner"), INTERMEDIATE("Intermediate"), ADVANCED("Advanced");
+
+	private final String label;
+
+	Level(String label) {
+		this.label = label;
+	}
+
+	public String label() {
+		return label;
+	}
 
 }
