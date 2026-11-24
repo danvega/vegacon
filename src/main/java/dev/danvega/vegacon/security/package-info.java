@@ -1,4 +1,4 @@
-/**
- * Who can see what: logins, roles, and the pieces templates need to know who's logged in.
- */
+@NullMarked
 package dev.danvega.vegacon.security;
+
+import org.jspecify.annotations.NullMarked;

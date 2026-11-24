@@ -1,4 +1,4 @@
-/**
- * Talks that speakers send to the call for papers.
- */
+@NullMarked
 package dev.danvega.vegacon.submission;
+
+import org.jspecify.annotations.NullMarked;

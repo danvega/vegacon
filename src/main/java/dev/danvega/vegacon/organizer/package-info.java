@@ -1,4 +1,4 @@
-/**
- * The organizer's dashboard: how the call for papers is going, and the talks to decide.
- */
+@NullMarked
 package dev.danvega.vegacon.organizer;
+
+import org.jspecify.annotations.NullMarked;

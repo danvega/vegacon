@@ -1,4 +1,4 @@
-/**
- * The schedule: which talks run where and when.
- */
+@NullMarked
 package dev.danvega.vegacon.schedule;
+
+import org.jspecify.annotations.NullMarked;
