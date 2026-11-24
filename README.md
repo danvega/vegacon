@@ -1,93 +1,98 @@
-# Video 7: Security
+# Video 8: Submit a talk
 
-Lock the app down with Spring Security, then open the public pages again one rule at a time.
+A speaker submits a talk, and an organizer accepts or rejects it.
 
-**Start:** `07-start` · **Answer:** `07-end` · **Needs:** JDK 27 and Docker
+**Start:** `08-start` · **Answer:** `08-end` · **Needs:** JDK 27 and Docker
 
-Each step below is one commit on `07-end`. To copy a step, run its command from your clone.
+Each step below is one commit on `08-end`. To copy a step, run its command from your clone.
 
-## New in Spring Boot 4
-
-Boot 4 brings Spring Security 7:
-
-- Security has its own test starter, `spring-boot-starter-security-test`.
-- The lambda DSL is the only DSL. `and()` and `authorizeRequests()` are gone.
-- `http.build()` no longer throws `Exception`.
-- `requestMatchers("/talks/*")` uses path patterns, like `@GetMapping`.
-- The API is marked with JSpecify annotations.
-
-## 1. Add the Spring Security starter
+## 1. Add the Validation starter
 
 ```bash
-git restore --source=origin/07-end~5 -- pom.xml
+git restore --source=origin/08-end~6 -- pom.xml
 ```
 
-Restart the app. Every page now asks for a login. The user is `user`, and the password is in the log.
+Restart the app.
 
-## 2. Open the public site
+## 2. Show a speaker their own submissions
 
-Type `src/main/java/dev/danvega/vegacon/security/SecurityConfig.java`:
+```bash
+git restore --source=origin/08-end~5 -- src
+```
+
+Log in as `lenak` and open **My submissions**.
+
+## 3. Add the call for papers form
+
+Copy the form and the controller:
+
+```bash
+git restore --source=origin/08-end~4 -- src
+```
+
+Then type the validation in `TalkForm`:
 
 ```java
-@Configuration(proxyBeanMethods = false)
-class SecurityConfig {
-
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) {
-        http.authorizeHttpRequests(requests -> requests
-            .requestMatchers("/css/**", "/images/**", "/favicon.svg", "/error").permitAll()
-            .requestMatchers(HttpMethod.GET, "/", "/schedule", "/speakers", "/speakers/*", "/talks/*").permitAll()
-            .requestMatchers(HttpMethod.GET, "/api/schedule").permitAll()
-            .anyRequest().authenticated())
-            .formLogin(Customizer.withDefaults());
-        return http.build();
-    }
-
-}
+public record TalkForm(
+        @NotBlank @Size(max = TalkForm.TITLE_MAX) String title,
+        @NotBlank @Size(min = TalkForm.DESCRIPTION_MIN, max = TalkForm.DESCRIPTION_MAX) String description,
+        @NotNull Track track,
+        @NotNull Format format,
+        @NotNull Level level) {
 ```
 
-Or copy the step:
+And `@Valid` in `CfpController`:
+
+```java
+ModelAndView submit(@Valid TalkForm form, BindingResult result, RedirectAttributes redirect) {
+```
+
+Try it: submit a description that's too short.
+
+## 4. Enforce the CFP rules
 
 ```bash
-git restore --source=origin/07-end~4 -- src
+git restore --source=origin/08-end~3 -- src
 ```
 
-## 3. Add our own login page
+A speaker can send 3 talks. After the closing date, the form answers `409`.
+
+## 5. Add the organizer dashboard
 
 ```bash
-git restore --source=origin/07-end~3 -- src
+git restore --source=origin/08-end~2 -- src
 ```
 
-## 4. Add three demo users
+Log in as `dvega`. You land on the dashboard. Accept a talk.
+
+## 6. Check the seed file before loading it
 
 ```bash
-git restore --source=origin/07-end~2 -- src
+git restore --source=origin/08-end~1 -- src
 ```
 
-`dvega`, `lenak` and `jordan`. Each password is the username.
-
-## 5. Let an organizer do what everyone can
+## 7. Answer API errors with problem details
 
 ```bash
-git restore --source=origin/07-end~1 -- src
+git restore --source=origin/08-end -- src
 ```
-
-## 6. Show who's logged in
 
 ```bash
-git restore --source=origin/07-end -- src
+curl -i -H 'Accept: application/xml' localhost:8080/api/schedule
 ```
+
+You get a `406` as `application/problem+json`.
 
 ## Check your work
 
-Open [/tickets](http://localhost:8080/tickets) as each user: `jordan` and `dvega` get in, `lenak` gets a 403.
+Log in as `lenak` and submit a talk. Log in as `dvega` and accept it.
 
 ## Using a coding agent?
 
 ```text
-Add Spring Security to this Spring Boot 4 app. Keep GET /, /schedule, /speakers, /speakers/*,
-/talks/*, /api/schedule, /css/**, /images/**, /favicon.svg and /error open, and lock the rest.
-Use src/main/jte/pages/login.jte as the login page. Add in-memory users dvega (ORGANIZER),
-lenak (SPEAKER) and jordan (ATTENDEE), password same as username. /tickets needs ATTENDEE, and
-ORGANIZER can do everything. Show who's logged in in the nav. Make sure ./mvnw test passes.
+Add a call for papers to this Spring Boot 4 app. Speakers submit a talk at /cfp with Bean
+Validation (title up to 90 characters, description 280 to 2,000, track, format and level
+required, no KEYNOTE), at most 3 talks each, and a 409 after the CFP closes. Speakers see their
+talks at /my/submissions. Organizers accept or reject talks at /organizer and land there after
+login. Make sure ./mvnw test passes.
 ```
