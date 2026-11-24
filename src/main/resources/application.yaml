@@ -12,3 +12,8 @@ gg:
     # jte compiles templates from src/main/jte on the fly, so a template edit shows up on refresh
     development-mode: true
     trim-control-structures: true
+
+vegacon:
+  cfp:
+    max-submissions-per-speaker: 3
+    closing-soon-days: 7

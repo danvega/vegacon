@@ -5,8 +5,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 
+import dev.danvega.vegacon.VegaconProperties;
 import dev.danvega.vegacon.conference.CfpBadge;
-import dev.danvega.vegacon.conference.CfpRules;
 import dev.danvega.vegacon.conference.Conference;
 import dev.danvega.vegacon.conference.Conferences;
 import dev.danvega.vegacon.speaker.SpeakerRepository;
@@ -38,13 +38,16 @@ class OrganizerController {
 
 	private final SpeakerRepository speakers;
 
+	private final VegaconProperties properties;
+
 	private final Clock clock;
 
 	OrganizerController(Conferences conferences, SubmissionRepository submissions, SpeakerRepository speakers,
-			Clock clock) {
+			VegaconProperties properties, Clock clock) {
 		this.conferences = conferences;
 		this.submissions = submissions;
 		this.speakers = speakers;
+		this.properties = properties;
 		this.clock = clock;
 	}
 
@@ -63,7 +66,7 @@ class OrganizerController {
 					SUBMITTED_ON.format(s.submittedAt().atZone(conference.zone()))))
 			.toList();
 		model.addAttribute("dashboard", new OrganizerDashboard(conference,
-				CfpBadge.withTime(conference, clock.instant(), CfpRules.CLOSING_SOON_DAYS), counts, toDecide));
+				CfpBadge.withTime(conference, clock.instant(), properties.cfp().closingSoonDays()), counts, toDecide));
 		return "pages/organizer";
 	}
 
