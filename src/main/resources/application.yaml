@@ -46,6 +46,12 @@ spring:
         transcription: none
       moderation: none
 
+management:
+  tracing:
+    sampling:
+      # Boot keeps 1 trace in 10 by default. For a demo, keep them all.
+      probability: 1.0
+
 gg:
   jte:
     # jte compiles templates from src/main/jte on the fly, so a template edit shows up on refresh
