@@ -1,5 +1,11 @@
 package dev.danvega.vegacon;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+
+import dev.danvega.vegacon.conference.Conference;
+import dev.danvega.vegacon.conference.ConferenceRepository;
 import dev.danvega.vegacon.speaker.Speaker;
 import dev.danvega.vegacon.speaker.SpeakerRepository;
 import dev.danvega.vegacon.submission.SubmissionRepository;
@@ -8,13 +14,20 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 /**
  * The pages, tested the way a browser sees them. MockMvcTester calls the controllers without
@@ -22,12 +35,32 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({ TestcontainersConfiguration.class, VegaconWebTests.CfpIsOpen.class })
 @Transactional
 class VegaconWebTests {
 
+	/** 1 October 2026: the CFP for VegaCon 2027 is open. */
+	@TestConfiguration(proxyBeanMethods = false)
+	static class CfpIsOpen {
+
+		@Bean
+		@Primary
+		Clock testClock() {
+			return Clock.fixed(Instant.parse("2026-10-01T10:00:00Z"), ZoneOffset.UTC);
+		}
+
+	}
+
+	private static final String LONG_ENOUGH = "We replaced 60 JPA entities with records and sealed interfaces. "
+			+ "This talk shows what got simpler, what didn't, and how we kept the database schema stable while the "
+			+ "domain model changed underneath it. You will see the before and after code, the tests that caught our "
+			+ "mistakes, and the three places where a plain class was still the better choice.";
+
 	@Autowired
 	MockMvcTester mvc;
+
+	@Autowired
+	ConferenceRepository conferences;
 
 	@Autowired
 	SpeakerRepository speakers;
@@ -35,11 +68,18 @@ class VegaconWebTests {
 	@Autowired
 	SubmissionRepository submissions;
 
+	Long conferenceId;
+
 	Long nate;
+
+	/** The demo speaker login, lenak. */
+	Long lena;
 
 	@BeforeEach
 	void setUp() {
+		conferenceId = conferences.findFirstByOrderByStartsOnDesc().orElseThrow().id();
 		nate = speakers.findByGithubUsername("ntschutta").orElseThrow().id();
+		lena = speakers.findByGithubUsername("lena-kowalski").orElseThrow().id();
 	}
 
 	@Test
@@ -141,8 +181,105 @@ class VegaconWebTests {
 			.hasStatus(HttpStatus.NOT_FOUND);
 	}
 
+	@Test
+	void validTalkIsSaved() {
+		long before = mine();
+		assertThat(submit("Records all the way down", LONG_ENOUGH, "JAVA", "TALK")).hasStatus3xxRedirection()
+			.hasRedirectedUrl("/my/submissions");
+		assertThat(mine()).isEqualTo(before + 1);
+	}
+
+	@Test
+	void shortDescriptionIsRejected() {
+		long before = mine();
+		String description = "We replaced 60 JPA entities with records and sealed interfaces. This talk shows what got simpler and what didn't.";
+		assertThat(submit("Records all the way down", description, "JAVA", "TALK")).hasStatus(HttpStatus.BAD_REQUEST)
+			.bodyText()
+			.contains("Fix 1 problem before you submit", "Description is too short (" + description.length() + " of 280 characters)");
+		assertThat(mine()).isEqualTo(before);
+	}
+
+	@Test
+	void paddingCannotMakeAShortDescriptionPassValidation() {
+		long before = mine();
+		assertThat(submit("Padded abstract", "x" + " ".repeat(279), "JAVA", "TALK"))
+			.hasStatus(HttpStatus.BAD_REQUEST).bodyText()
+			.contains("Description is too short (1 of 280 characters)");
+		assertThat(mine()).isEqualTo(before);
+	}
+
+	@Test
+	void validationAndPersistenceUseTheSameTrimmedText() {
+		String title = "T".repeat(90);
+		String description = "D".repeat(280);
+		assertThat(submit("  " + title + "  ", "\n" + description + "\n", "JAVA", "TALK"))
+			.hasStatus3xxRedirection().hasRedirectedUrl("/my/submissions");
+		assertThat(submissions.findByConferenceIdAndSpeakerIdOrderBySubmittedAtDesc(conferenceId, lena))
+			.filteredOn(s -> s.title().equals(title)).singleElement()
+			.satisfies(s -> assertThat(s.description()).isEqualTo(description));
+	}
+
+	@Test
+	void speakersCannotPickKeynote() {
+		assertThat(submit("A keynote, please", LONG_ENOUGH, "SPRING", "KEYNOTE")).hasStatus(HttpStatus.BAD_REQUEST)
+			.bodyText()
+			.contains("Pick a format");
+	}
+
+	@Test
+	void thirdSubmissionIsTheLimit() {
+		// Lena already has talks in the seed data. Fill up to the limit, then one more.
+		long before = mine();
+		for (long n = before; n < 3; n++) {
+			assertThat(submit("Talk " + (n + 1), LONG_ENOUGH, "SPRING", "TALK")).hasStatus3xxRedirection();
+		}
+		assertThat(submit("Talk four", LONG_ENOUGH, "SPRING", "TALK")).hasStatus(HttpStatus.BAD_REQUEST)
+			.bodyText()
+			.contains("You already have 3 submissions for VegaCon 2027");
+		assertThat(mine()).isEqualTo(3);
+	}
+
+	@Test
+	void talkSentAfterTheCfpClosesIsRejected() {
+		closeCfp();
+		long before = mine();
+		assertThat(mvc.get().uri("/cfp").with(lena())).hasStatusOk().bodyText().contains("CFP closed", "Submissions are closed");
+		assertThat(submit("Too late", LONG_ENOUGH, "JAVA", "TALK")).hasStatus(HttpStatus.CONFLICT)
+			.bodyText()
+			.contains("CFP closed", "Submissions are closed");
+		assertThat(mine()).isEqualTo(before);
+	}
+
+	private MvcTestResult submit(String title, String description, String track, String format) {
+		return mvc.post()
+			.uri("/cfp")
+			.with(lena())
+			.with(csrf())
+			.param("title", title)
+			.param("description", description)
+			.param("track", track)
+			.param("format", format)
+			.param("level", "INTERMEDIATE")
+			.exchange();
+	}
+
 	private Long talk(String title) {
 		return submissions.findAll().stream().filter(s -> s.title().equals(title)).findFirst().orElseThrow().id();
+	}
+
+	/** Lena, the demo speaker. Her login, lenak, links to her speaker profile. */
+	private static RequestPostProcessor lena() {
+		return user("lenak").roles("SPEAKER");
+	}
+
+	private long mine() {
+		return submissions.findByConferenceIdAndSpeakerIdOrderBySubmittedAtDesc(conferenceId, lena).size();
+	}
+
+	private void closeCfp() {
+		Conference c = conferences.findById(conferenceId).orElseThrow();
+		conferences.save(new Conference(c.id(), c.name(), c.city(), c.venue(), c.timeZone(), c.startsOn(), c.endsOn(),
+				c.cfpOpensAt(), Instant.parse("2026-09-30T00:00:00Z")));
 	}
 
 }
