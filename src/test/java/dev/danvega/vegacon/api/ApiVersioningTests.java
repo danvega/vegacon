@@ -49,6 +49,37 @@ class ApiVersioningTests {
 	}
 
 	@Test
+	void version1SaysItIsGoingAway() {
+		var result = mvc.get().uri("/api/v1/schedule").exchange();
+		assertThat(result).hasStatusOk()
+			.hasHeader("Sunset", "Sun, 31 Jan 2027 05:00:00 GMT")
+			.hasHeader("Link", "</api/versions>; rel=\"deprecation\"; type=\"application/json\"");
+		assertThat(result).headers().containsHeader("Deprecation");
+	}
+
+	@Test
+	void version2HasNoDeprecationHeaders() {
+		assertThat(mvc.get().uri("/api/v2/schedule")).headers()
+			.doesNotContainHeader("Deprecation")
+			.doesNotContainHeader("Sunset");
+	}
+
+	@Test
+	void webPagesHaveNoDeprecationHeaders() {
+		assertThat(mvc.get().uri("/")).hasStatusOk().headers().doesNotContainHeader("Deprecation");
+	}
+
+	@Test
+	void versionsPageExplainsTheSunsetInPlainWords() {
+		assertThat(mvc.get().uri("/api/versions")).hasStatusOk()
+			.bodyJson()
+			.extractingPath("$.versions[0].message")
+			.isEqualTo("Version 1 has an announced sunset of January 31, 2027."
+					+ " This demo sends deprecation headers but keeps version 1 available."
+					+ " Switch to version 2, which lists every speaker on a session.");
+	}
+
+	@Test
 	void unknownVersionIsABadRequest() {
 		assertThat(mvc.get().uri("/api/schedule").header("API-Version", "3")).hasStatus(HttpStatus.BAD_REQUEST);
 	}
