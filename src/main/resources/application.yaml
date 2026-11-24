@@ -29,3 +29,7 @@ vegacon:
       seats: 400
     - name: Erie
       seats: 250
+  # The fake GitHub answers slowly, and fails every 5th request with a 503
+  fake-github:
+    latency: 500ms
+    fail-every: 5

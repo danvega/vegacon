@@ -34,6 +34,8 @@ class SecurityConfig {
 			.requestMatchers(HttpMethod.GET, "/", "/schedule", "/speakers", "/speakers/*", "/talks/*").permitAll()
 			// The schedule API, for the mobile app
 			.requestMatchers(HttpMethod.GET, "/api/schedule").permitAll()
+			// Stands in for api.github.com, which anyone can call
+			.requestMatchers(HttpMethod.GET, "/fake-github/**").permitAll()
 			// Everything else needs the right role
 			.requestMatchers("/cfp", "/my/**").hasRole("SPEAKER")
 			.requestMatchers("/tickets/**").hasRole("ATTENDEE")
