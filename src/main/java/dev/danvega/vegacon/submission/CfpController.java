@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import dev.danvega.vegacon.conference.Cfp;
 import dev.danvega.vegacon.conference.CfpBadge;
 import dev.danvega.vegacon.conference.CfpRules;
 import dev.danvega.vegacon.conference.Conference;
@@ -61,7 +62,19 @@ class CfpController {
 		Speaker me = signedIn.get();
 		Instant now = clock.instant();
 
+		// The CFP has a closing date. After it, the form can't be sent at all.
+		if (conference.cfp(now) != Cfp.OPEN) {
+			return view(form, List.of(), HttpStatus.CONFLICT);
+		}
+
 		List<Problem> problems = problems(result, form);
+		long mine = submissions.countByConferenceIdAndSpeakerIdAndStatusNot(conference.id(), me.id(), Status.WITHDRAWN);
+		int max = CfpRules.MAX_SUBMISSIONS_PER_SPEAKER;
+		if (problems.isEmpty() && mine >= max) {
+			problems.add(new Problem(null, "LIMIT_REACHED",
+					"You already have " + mine + " submissions for " + conference.name(),
+					"You've reached the submission limit for this conference.", Map.of("max", max)));
+		}
 		if (!problems.isEmpty()) {
 			return view(form, problems, HttpStatus.BAD_REQUEST);
 		}
