@@ -35,6 +35,7 @@ class SecurityConfig {
 			// The schedule API, for the mobile app
 			.requestMatchers(HttpMethod.GET, "/api/schedule").permitAll()
 			// Everything else needs the right role
+			.requestMatchers("/cfp", "/my/**").hasRole("SPEAKER")
 			.requestMatchers("/tickets/**").hasRole("ATTENDEE")
 			.anyRequest().authenticated())
 			// Our own login page, in the VegaCon theme, instead of Spring's default one
