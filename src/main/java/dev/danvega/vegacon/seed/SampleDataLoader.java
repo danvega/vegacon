@@ -9,6 +9,8 @@ import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.Map;
 
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -39,6 +41,8 @@ class SampleDataLoader implements CommandLineRunner {
 
 	private final JsonMapper jsonMapper;
 
+	private final Validator validator;
+
 	private final Resource file;
 
 	private final ConferenceRepository conferences;
@@ -51,10 +55,11 @@ class SampleDataLoader implements CommandLineRunner {
 
 	private final ScheduleBreakRepository breaks;
 
-	SampleDataLoader(JsonMapper jsonMapper, @Value("classpath:data/vegacon-2027.json") Resource file,
+	SampleDataLoader(JsonMapper jsonMapper, Validator validator, @Value("classpath:data/vegacon-2027.json") Resource file,
 			ConferenceRepository conferences, SpeakerRepository speakers, SubmissionRepository submissions,
 			SessionRepository sessions, ScheduleBreakRepository breaks) {
 		this.jsonMapper = jsonMapper;
+		this.validator = validator;
 		this.file = file;
 		this.conferences = conferences;
 		this.speakers = speakers;
@@ -73,6 +78,13 @@ class SampleDataLoader implements CommandLineRunner {
 
 		// The auto-configured JsonMapper already knows java.time. No modules to register.
 		SampleData data = jsonMapper.readValue(file.getInputStream(), SampleData.class);
+
+		// Check the file with the same Bean Validation annotations the app uses elsewhere,
+		// before anything is saved. A missing title fails here, not halfway through the load.
+		var violations = validator.validate(data);
+		if (!violations.isEmpty()) {
+			throw new ConstraintViolationException(file.getFilename() + " has problems", violations);
+		}
 
 		var c = data.conference();
 		ZoneId zone = ZoneId.of(c.timeZone());
