@@ -12,9 +12,13 @@ spring:
       enabled: true
   docker:
     compose:
-      # Start Postgres if it isn't running, but never stop it on shutdown. Other apps and
-      # test runs can share it, and one of them stopping shouldn't cut the others off.
+      # Start Postgres and Grafana if they aren't running, but never stop them on shutdown. Several apps and
+      # test runs can share them, and one of them stopping shouldn't cut the others off.
       lifecycle-management: start-only
+      # By default Boot skips `docker compose up` when any service is already running. Then a
+      # service added later, like grafana-lgtm, never starts. `up` leaves running ones alone.
+      start:
+        skip: never
   http:
     serviceclient:
       # The GitHub HTTP interface (GitHubConfig) gets a RestClient built from these settings
