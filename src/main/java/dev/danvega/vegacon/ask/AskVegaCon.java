@@ -9,7 +9,8 @@ import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 
 /**
- * The assistant. One {@link ChatClient} with a system prompt.
+ * The assistant. One {@link ChatClient} with a system prompt and the {@link ConferenceGuide}
+ * tools, so it answers from the real schedule.
  */
 @Service
 class AskVegaCon {
@@ -22,9 +23,10 @@ class AskVegaCon {
 
 	private final boolean hasKey;
 
-	AskVegaCon(ChatClient.Builder builder, @Value("classpath:prompts/ask-vegacon.md") Resource systemPrompt,
+	AskVegaCon(ChatClient.Builder builder, ConferenceGuide guide,
+			@Value("classpath:prompts/ask-vegacon.md") Resource systemPrompt,
 			@Value("${spring.ai.openai.api-key}") String apiKey) {
-		this.chat = builder.defaultSystem(systemPrompt).build();
+		this.chat = builder.defaultSystem(systemPrompt).defaultTools(guide).build();
 		this.hasKey = !NO_KEY.equals(apiKey);
 	}
 
