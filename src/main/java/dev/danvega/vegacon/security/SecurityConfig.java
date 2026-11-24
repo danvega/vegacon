@@ -3,6 +3,8 @@ package dev.danvega.vegacon.security;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -39,6 +41,15 @@ class SecurityConfig {
 			.formLogin(form -> form.loginPage("/login").permitAll())
 			.logout(logout -> logout.logoutSuccessUrl("/"));
 		return http.build();
+	}
+
+	/**
+	 * An organizer can do everything a speaker and an attendee can. With this bean in
+	 * place, {@code hasRole("ATTENDEE")} also lets an ORGANIZER through.
+	 */
+	@Bean
+	RoleHierarchy roleHierarchy() {
+		return RoleHierarchyImpl.withDefaultRolePrefix().role("ORGANIZER").implies("SPEAKER", "ATTENDEE").build();
 	}
 
 	/**
