@@ -33,7 +33,7 @@ class SecurityConfig {
 			.requestMatchers("/css/**", "/images/**", "/favicon.svg", "/error").permitAll()
 			.requestMatchers(HttpMethod.GET, "/", "/schedule", "/speakers", "/speakers/*", "/talks/*").permitAll()
 			// The schedule API, for the mobile app
-			.requestMatchers(HttpMethod.GET, "/api/schedule").permitAll()
+			.requestMatchers(HttpMethod.GET, "/api/schedule", "/api/*/schedule").permitAll()
 			// Stands in for api.github.com, which anyone can call
 			.requestMatchers(HttpMethod.GET, "/fake-github/**").permitAll()
 			// Everything else needs the right role

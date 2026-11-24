@@ -17,8 +17,9 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * The schedule as JSON, for the VegaCon mobile app.
  * <p>
- * Ask for a version with the {@code API-Version} header. Without one, you get version 1,
- * because the first mobile app never sent a version.
+ * Ask for a version with the {@code API-Version} header ({@code /api/schedule}) or in
+ * the path ({@code /api/v2/schedule}). Without either, you get version 1, because the
+ * first mobile app never sent a version.
  */
 @RestController
 @RequestMapping("/api")
@@ -34,7 +35,7 @@ class ScheduleApiController {
 	}
 
 	/** Version 1, what the first mobile app shipped with: one speaker per session. */
-	@GetMapping(path = "/schedule", version = "1")
+	@GetMapping(path = { "/schedule", "/{version}/schedule" }, version = "1")
 	ScheduleV1 scheduleV1() {
 		Conference conference = conferences.current();
 		// Postgres stores an instant. Show it in the conference's own time zone.
@@ -46,7 +47,7 @@ class ScheduleApiController {
 	}
 
 	/** Version 2 lists every speaker on a session, so a talk can have co-speakers. */
-	@GetMapping(path = "/schedule", version = "2")
+	@GetMapping(path = { "/schedule", "/{version}/schedule" }, version = "2")
 	ScheduleV2 scheduleV2() {
 		Conference conference = conferences.current();
 		ZoneId zone = conference.zone();

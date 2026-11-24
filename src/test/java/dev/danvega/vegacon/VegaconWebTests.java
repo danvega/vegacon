@@ -173,6 +173,13 @@ class VegaconWebTests {
 			.contains("Dan Vega", "@danvega", "href=\"/talks/" + keynote + "\"");
 		assertThat(mvc.get().uri("/schedule")).hasStatusOk().bodyText()
 			.contains("Nate Schutta &amp; Dan Vega");
+		String byTitle = "$.sessions[?(@.title == 'Fundamentals of Software Engineering in the age of AI')]";
+		assertThat(mvc.get().uri("/api/v2/schedule")).hasStatusOk().bodyJson()
+			.extractingPath(byTitle + ".speakers[*].name")
+			.asArray().containsExactly("Nate Schutta", "Dan Vega");
+		assertThat(mvc.get().uri("/api/v1/schedule")).hasStatusOk().bodyJson()
+			.extractingPath(byTitle + ".speaker")
+			.asArray().containsExactly("Nate Schutta");
 	}
 
 	@Test

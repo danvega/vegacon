@@ -29,6 +29,18 @@ class ApiVersioningTests {
 	}
 
 	@Test
+	void pathAsksForVersion2() {
+		assertThat(mvc.get().uri("/api/v2/schedule")).hasStatusOk().bodyJson().hasPath("$.sessions[0].speakers");
+	}
+
+	@Test
+	void pathWinsOverTheHeader() {
+		assertThat(mvc.get().uri("/api/v2/schedule").header("API-Version", "1")).hasStatusOk()
+			.bodyJson()
+			.hasPath("$.sessions[0].speakers");
+	}
+
+	@Test
 	void noVersionMeansVersion1ForTheFirstMobileApp() {
 		assertThat(mvc.get().uri("/api/schedule")).hasStatusOk()
 			.bodyJson()
