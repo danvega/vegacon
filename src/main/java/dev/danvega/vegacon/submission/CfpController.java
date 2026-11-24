@@ -46,13 +46,16 @@ class CfpController {
 
 	private final Clock clock;
 
+	private final SubmissionMetrics metrics;
+
 	CfpController(Conferences conferences, SignedInSpeaker signedIn, SubmissionRepository submissions,
-			VegaconProperties properties, Clock clock) {
+			VegaconProperties properties, Clock clock, SubmissionMetrics metrics) {
 		this.conferences = conferences;
 		this.signedIn = signedIn;
 		this.submissions = submissions;
 		this.properties = properties;
 		this.clock = clock;
+		this.metrics = metrics;
 	}
 
 	@GetMapping("/cfp")
@@ -66,7 +69,6 @@ class CfpController {
 		Speaker me = signedIn.get();
 		Instant now = clock.instant();
 
-		// The CFP has a closing date. After it, the form can't be sent at all.
 		if (conference.cfp(now) != Cfp.OPEN) {
 			return view(form, List.of(), HttpStatus.CONFLICT);
 		}
@@ -84,6 +86,7 @@ class CfpController {
 		}
 
 		Submission saved = submissions.save(form.toSubmission(conference.requireId(), me.requireId(), now));
+		metrics.submitted(saved);
 		redirect.addFlashAttribute("submitted", saved.title());
 		return new ModelAndView("redirect:/my/submissions");
 	}
