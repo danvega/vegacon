@@ -1,162 +1,86 @@
-# Video 14: API versioning
+# Video 15: Spring AI (bonus)
 
-Add co-speakers in version 2 of the schedule API, and keep version 1 working.
+Add Ask VegaCon, a chat on every page that answers from the real schedule.
 
-**Start:** `14-start` · **Answer:** `14-end` · **Needs:** JDK 27 and Docker
-
-Each step below copies the code from a commit on `14-end`. Run its command from your clone.
-
-## New in Spring Boot 4
-
-- API versioning is built into Spring Framework 7: `version = "2"` on a mapping.
-- `spring.mvc.apiversion.default` sets the version for clients that send none.
-- `RestClient` and `RestTestClient` can send a version on every request.
-
-## 1. Add co-speakers to the database
-
-A talk can now have more than one speaker. This adds a `co_speaker` table (`V2__add_co_speakers.sql`), a `CoSpeaker` entity, and two talks with co-speakers in the sample data.
+**Start:** `15-start` · **Answer:** `15-end` · **Needs:** JDK 27, Docker, and an OpenAI API key
 
 ```bash
-git restore --source=origin/14-end~6 -- src
+export OPENAI_API_KEY=your-key
 ```
 
-Reset the database once, so the loader runs again:
+In IntelliJ, set it in the run configuration's environment variables instead. Without a key the app still starts, and the chat says it isn't set up.
+
+Each step below copies the code from a commit on `15-end`. Run its command from your clone.
+
+## 1. Add the Spring AI OpenAI starter
+
+This adds the Spring AI 2.0.2 BOM and `spring-ai-starter-model-openai` to `pom.xml`. `application.yaml` gets the key, the model, and switches off the starter's other models, since we only chat.
 
 ```bash
-docker compose down -v
+git restore --source=origin/15-end~6 -- pom.xml src
 ```
 
-## 2. Show every speaker on a talk
+Reload Maven in your IDE after this step.
 
-`ScheduledTalk` gets a `speakers()` list, and the talk page shows all of them. Open the talk "Fundamentals of Software Engineering in the age of AI" to see two speakers.
+## 2. Add the chat to every page
+
+This adds the chat box, its JavaScript, the system prompt in `prompts/ask-vegacon.md`, and `POST /ask`. `AskVegaCon` builds a `ChatClient` with that system prompt. It can chat, but it knows nothing about VegaCon yet.
 
 ```bash
-git restore --source=origin/14-end~5 -- src
+git restore --source=origin/15-end~5 -- src
 ```
 
-The mobile app still gets one speaker per talk from `GET /api/schedule`. Changing that JSON would break the app people already have. So we add a version 2 instead.
+## 3. Answer from the schedule with tools
 
-## 3. Add version 2, asked for with a header
-
-The parts to type. In `application.yaml`, under `spring`:
-
-```yaml
-mvc:
-  apiversion:
-    default: 1
+```bash
+git restore --source=origin/15-end~4 -- src
 ```
 
-The first mobile app never sends a version. Without a default, its requests get a 400.
-
-In `ScheduleApiController`, mark the endpoint you have as version 1:
+`ConferenceGuide` has four `@Tool` methods. The model calls them to look things up:
 
 ```java
-@GetMapping(path = "/api/schedule", version = "1")
+@Tool(description = "Find sessions by topic. Matches words in the title, abstract, track, format, level, or speaker names.")
+List<Session> findSessions(@ToolParam(description = "A topic or a few words, for example 'virtual threads'") String query) {
 ```
 
-Create `ApiVersioningConfig` in the `api` package, to say how clients ask for a version:
+One line in `AskVegaCon` hands them to the chat:
 
 ```java
-@Configuration(proxyBeanMethods = false)
-class ApiVersioningConfig implements WebMvcConfigurer {
-
-    @Override
-    public void configureApiVersioning(ApiVersionConfigurer configurer) {
-        configurer.useRequestHeader("API-Version");
-    }
-
-}
+this.chat = builder.defaultSystem(systemPrompt).defaultTools(guide).build();
 ```
 
-Then copy the rest of the step. It adds the version 2 endpoint, which lists every speaker:
+Ask "When is the opening keynote?"
+
+## 4. Remember the conversation
+
+A `MessageChatMemoryAdvisor` keeps each visitor's conversation, so a follow-up like "where is it?" works. The "New chat" button clears it.
 
 ```bash
-git restore --source=origin/14-end~4 -- src
+git restore --source=origin/15-end~3 -- src
 ```
 
-Both endpoints share a path. Only the version is different:
+## 5. Turn down off-topic questions
 
-```java
-@GetMapping(path = "/schedule", version = "1")
-ScheduleV1 scheduleV1() {
-
-@GetMapping(path = "/schedule", version = "2")
-ScheduleV2 scheduleV2() {
-```
-
-Try both:
+`OnTopicGuard` is an advisor that runs before the model. A question with no conference words gets a canned answer, and no model call is made.
 
 ```bash
-curl localhost:8080/api/schedule
+git restore --source=origin/15-end~2 -- src
 ```
+
+## 6. Cap how many questions it answers
+
+Every answer is a paid model call, and anyone can ask. `AskQuota` allows 5 questions per visitor per hour and 50 a day. Both are set under `spring.ask` in `application.yaml`.
 
 ```bash
-curl -H 'API-Version: 2' localhost:8080/api/schedule
+git restore --source=origin/15-end~1 -- src
 ```
 
-The same talk in each:
+## 7. Test it without calling OpenAI
 
-```text
-v1: {"title":"Fundamentals of Software Engineering in the age of AI","speaker":"Nate Schutta",...}
-v2: {"title":"Fundamentals of Software Engineering in the age of AI","speakers":[{"name":"Nate Schutta","github":"ntschutta"},{"name":"Dan Vega","github":"danvega"}],...}
-```
-
-## 4. Ask for a version in the path too
-
-Some clients can't set headers, so `/api/v2/schedule` works too. In `ApiVersioningConfig`, add the path before the header. The first one to find a version wins:
-
-```java
-configurer
-    .usePathSegment(1, path -> path.value().matches("/api/v\\d+/.*"))
-    .useRequestHeader("API-Version");
-```
-
-The check keeps the path resolver off pages like `/talks/3`. Each mapping also gets a second path, `"/{version}/schedule"`.
+The tests swap in a stand-in `ChatModel`, so they run without a real key and cost nothing.
 
 ```bash
-git restore --source=origin/14-end~3 -- src
-```
-
-```bash
-curl localhost:8080/api/v2/schedule
-```
-
-## 5. Tell clients version 1 is going away
-
-A `StandardApiVersionDeprecationHandler` adds three headers to every version 1 response. It also adds `GET /api/versions`, which the `Link` header points to.
-
-```bash
-git restore --source=origin/14-end~2 -- src
-```
-
-```bash
-curl -i localhost:8080/api/schedule
-```
-
-```text
-HTTP/1.1 200
-Deprecation: @1790222400
-Link: </api/versions>; rel="deprecation"; type="application/json"
-Sunset: Sun, 31 Jan 2027 05:00:00 GMT
-```
-
-Version 1 still works. The headers only warn.
-
-## 6. Call the API from a client
-
-The client side is new too. `MobileAppClientTests` sets the version once, and every request sends it:
-
-```java
-RestTestClient newApp = client.mutate()
-    .apiVersionInserter(ApiVersionInserter.useHeader("API-Version"))
-    .defaultApiVersion(2)
-    .build();
-```
-
-`RestClient` has the same two methods.
-
-```bash
-git restore --source=origin/14-end -- src
+git restore --source=origin/15-end -- src
 ```
 
 ## Check your work
@@ -165,17 +89,17 @@ git restore --source=origin/14-end -- src
 ./mvnw test
 ```
 
-All 64 tests pass.
+All 89 tests pass. Then ask the chat about the schedule, and ask for a poem.
 
 ## Good to know
 
-- The sample data only loads into an empty database. That's why step 1 needs `docker compose down -v`.
+- `gpt-6-luna` can't mix reasoning with tool calls on the API Spring AI 2.0 uses, so `application.yaml` sets `reasoning-effort: none`.
 
 ## Using a coding agent?
 
 ```text
-Add co-speakers and a version 2 of GET /api/schedule to this Spring Boot 4 app. Keep version 1
-as it is. Version 2 lists every speaker. Use Spring Framework 7 API versioning: the API-Version
-header or /api/v2/schedule, path first, default version 1, and deprecation headers on version 1.
-Make sure ./mvnw test passes.
+Add Ask VegaCon to this Spring Boot 4 app with Spring AI 2.0.2 and OpenAI: a chat box on every
+page that posts to POST /ask. Use a ChatClient with @Tool methods over the schedule, keep chat
+memory per session, turn down off-topic questions before the model call, and cap questions per
+visitor and per day. Tests must not call OpenAI. Make sure ./mvnw test passes.
 ```
