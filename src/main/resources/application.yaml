@@ -1,3 +1,8 @@
 spring:
   application:
     name: vegacon
+  docker:
+    compose:
+      # Start Postgres if it isn't running, but never stop it on shutdown. Other apps and
+      # test runs can share it, and one of them stopping shouldn't cut the others off.
+      lifecycle-management: start-only
