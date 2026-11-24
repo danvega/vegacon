@@ -9,7 +9,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-import dev.danvega.vegacon.schedule.ScheduleView.Room;
+import dev.danvega.vegacon.VegaconProperties;
+import dev.danvega.vegacon.VegaconProperties.Room;
 import dev.danvega.vegacon.conference.Conference;
 import dev.danvega.vegacon.schedule.ScheduleView.Card;
 import dev.danvega.vegacon.schedule.ScheduleView.Day;
@@ -34,12 +35,12 @@ class Schedule {
 
 	private final ScheduleBreakRepository breaks;
 
-	/** The main rooms, in column order. Video 10 moves this list into application.yaml. */
-	private static final List<String> ROOMS = List.of("Main Hall", "Cuyahoga", "Erie");
+	private final VegaconProperties properties;
 
-	Schedule(Program program, ScheduleBreakRepository breaks) {
+	Schedule(Program program, ScheduleBreakRepository breaks, VegaconProperties properties) {
 		this.program = program;
 		this.breaks = breaks;
+		this.properties = properties;
 	}
 
 	ScheduleView day(Conference conference, LocalDate requested, Track track,
@@ -111,11 +112,11 @@ class Schedule {
 		return new Card(s.id(), s.title(), talk.speaker().name(), s.track(), s.format(), s.level(), talk.session().room());
 	}
 
-	/** The main rooms first, in order, then any room that only shows up in the data. */
+	/** Configured rooms first, in order, then any room that only shows up in the data. */
 	private List<Room> rooms(List<ScheduledTalk> today) {
 		Map<String, Room> rooms = new LinkedHashMap<>();
-		ROOMS.forEach(name -> rooms.put(name, new Room(name)));
-		today.forEach(t -> rooms.putIfAbsent(t.session().room(), new Room(t.session().room())));
+		properties.rooms().forEach(r -> rooms.put(r.name(), r));
+		today.forEach(t -> rooms.putIfAbsent(t.session().room(), new Room(t.session().room(), 0)));
 		return List.copyOf(rooms.values());
 	}
 

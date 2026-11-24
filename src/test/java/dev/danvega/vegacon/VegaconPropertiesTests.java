@@ -16,7 +16,8 @@ class VegaconPropertiesTests {
 	private final ApplicationContextRunner runner = new ApplicationContextRunner()
 		.withConfiguration(AutoConfigurations.of(ValidationAutoConfiguration.class))
 		.withUserConfiguration(Config.class)
-		.withPropertyValues("vegacon.cfp.closing-soon-days=7");
+		.withPropertyValues("vegacon.cfp.closing-soon-days=7", "vegacon.rooms[0].name=Main Hall",
+				"vegacon.rooms[0].seats=1200");
 
 	@Test
 	void goodSettingsStart() {

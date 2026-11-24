@@ -17,3 +17,11 @@ vegacon:
   cfp:
     max-submissions-per-speaker: 3
     closing-soon-days: 7
+  # Rooms in schedule column order
+  rooms:
+    - name: Main Hall
+      seats: 1200
+    - name: Cuyahoga
+      seats: 400
+    - name: Erie
+      seats: 250

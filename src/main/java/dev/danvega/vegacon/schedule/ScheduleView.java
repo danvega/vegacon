@@ -3,6 +3,7 @@ package dev.danvega.vegacon.schedule;
 import java.time.LocalDate;
 import java.util.List;
 
+import dev.danvega.vegacon.VegaconProperties.Room;
 import dev.danvega.vegacon.submission.Format;
 import dev.danvega.vegacon.submission.Level;
 import dev.danvega.vegacon.submission.Track;
@@ -60,10 +61,6 @@ public record ScheduleView(
 
 	/** A coffee or lunch break across every room. */
 	public record Pause(String startsAt, String endsAt, String label) implements Row {
-	}
-
-	/** A room column, in the order the rooms appear on the page. */
-	public record Room(String name) {
 	}
 
 	public record Card(Long talkId, String title, String speaker, Track track, Format format, Level level, String room) {

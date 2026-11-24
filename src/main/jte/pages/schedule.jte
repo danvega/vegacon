@@ -50,7 +50,7 @@ ${schedule.sessionCount()} sessions on this day · ${schedule.rooms().size()} ro
             <div class="grid-row rooms">
                 <span></span>
                 @for(var room : schedule.rooms())
-                    <div class="room"><strong>${room.name()}</strong></div>
+                    <div class="room"><strong>${room.name()}</strong>@if(room.seats() > 0)<span>${room.seatsLabel()}</span>@endif</div>
                 @endfor
             </div>
             @for(var row : schedule.rows())

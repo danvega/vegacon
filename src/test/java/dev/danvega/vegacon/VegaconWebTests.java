@@ -95,7 +95,7 @@ class VegaconWebTests {
 		assertThat(mvc.get().uri("/schedule")).hasStatusOk()
 			.bodyText()
 			.contains("Fundamentals of Software Engineering in the age of AI", "Coffee break · Foyer",
-					"17 sessions on this day · 3 rooms", "9:00 AM", "All times are EDT", "Wed, June 9");
+					"17 sessions on this day · 3 rooms", "1,200 seats", "9:00 AM", "All times are EDT", "Wed, June 9");
 	}
 
 	@Test
@@ -159,7 +159,7 @@ class VegaconWebTests {
 		assertThat(mvc.get().uri("/talks/{id}", talk)).hasStatusOk()
 			.bodyText()
 			.contains("Virtual threads, two years later", "What changed after moving 40 endpoints",
-					"Wed, June 9", "10:00 AM to 10:45 AM", "Cuyahoga", "Tomás Ferreira",
+					"Wed, June 9", "10:00 AM to 10:45 AM", "Cuyahoga", "400 seats", "Tomás Ferreira",
 					"href=\"/speakers/", "Also at this time", "Retrieval-augmented generation without the hype");
 	}
 

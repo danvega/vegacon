@@ -5,6 +5,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 
+import dev.danvega.vegacon.VegaconProperties;
 import dev.danvega.vegacon.conference.Conference;
 import dev.danvega.vegacon.speaker.Speaker;
 import dev.danvega.vegacon.submission.Submission;
@@ -22,8 +23,11 @@ public class Talks {
 
 	private final Program program;
 
-	Talks(Program program) {
+	private final VegaconProperties properties;
+
+	Talks(Program program, VegaconProperties properties) {
 		this.program = program;
+		this.properties = properties;
 	}
 
 	/** Empty unless the talk is on the schedule. Talks still in review aren't public. */
@@ -40,12 +44,20 @@ public class Talks {
 			return new TalkDetail(conference.id(), talk.submission(), talk.speaker(),
 					Times.day(session.startsAt(), zone), Times.range(session.startsAt(), session.endsAt(), zone),
 					session.startsAt().atZone(zone).toLocalDate().toString(), ISO.format(session.startsAt().atZone(zone)),
-					session.room(), alsoNow);
+					session.room(), seats(session.room()), alsoNow);
 		});
 	}
 
+	private String seats(String room) {
+		return properties.rooms().stream()
+			.filter(r -> r.name().equals(room))
+			.findFirst()
+			.map(VegaconProperties.Room::seatsLabel)
+			.orElse(null);
+	}
+
 	public record TalkDetail(Long conferenceId, Submission submission, Speaker speaker, String day, String time,
-			String date, String startsAt, String room, List<AlsoNow> alsoNow) {
+			String date, String startsAt, String room, String seats, List<AlsoNow> alsoNow) {
 	}
 
 	/** Another talk that starts at the same time, in a different room. */

@@ -32,7 +32,7 @@
             <div class="when">
                 <h2>When and where</h2>
                 <p><strong>${talk.day()}</strong><br>${talk.time()}</p>
-                <p><strong>${talk.room()}</strong></p>
+                <p><strong>${talk.room()}</strong>@if(talk.seats() != null)<br>${talk.seats()}@endif</p>
             </div>
 
             <pre class="code"><span class="v">GET</span> /talks/${s.id()}
