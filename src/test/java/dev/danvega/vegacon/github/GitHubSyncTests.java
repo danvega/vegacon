@@ -1,0 +1,92 @@
+package dev.danvega.vegacon.github;
+
+import java.time.Duration;
+
+import dev.danvega.vegacon.TestcontainersConfiguration;
+import dev.danvega.vegacon.github.SyncResult.Mode;
+import dev.danvega.vegacon.speaker.Speaker;
+import dev.danvega.vegacon.speaker.SpeakerRepository;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+
+/**
+ * The refresh calls the fake GitHub over real HTTP, so the app runs on a real port. The
+ * GitHub client reads its base URL when it starts, before a random port would be known,
+ * so these tests pick a fixed one.
+ */
+@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT, properties = "server.port=18181")
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class GitHubSyncTests {
+
+	@Autowired
+	GitHubSync sync;
+
+	@Autowired
+	FakeGitHubController fakeGitHub;
+
+	@Autowired
+	SpeakerRepository speakers;
+
+	@Autowired
+	MockMvcTester mvc;
+
+	/** Speakers with a GitHub username. Counted, not hardcoded, so new speakers in the seed don't break these tests. */
+	int onGitHub;
+
+	@BeforeEach
+	void countSpeakersOnGitHub() {
+		onGitHub = (int) speakers.findAll().stream().filter(s -> s.githubUsername() != null).count();
+	}
+
+	@AfterEach
+	void calmGitHubDown() {
+		fakeGitHub.reset(Duration.ofMillis(100), 0);
+	}
+
+	@Test
+	void aChangedProfileIsSaved() {
+		Speaker maren = speakers.findByGithubUsername("maren-albrecht").orElseThrow();
+		speakers.save(new Speaker(maren.id(), maren.name(), maren.email(), maren.jobTitle(), maren.company(),
+				"An old bio", maren.githubUsername(), maren.avatarUrl()));
+		fakeGitHub.reset(Duration.ofMillis(10), 0);
+
+		SyncResult result = sync.refresh(Mode.ONE_AT_A_TIME);
+
+		assertThat(result.updated()).isEqualTo(1);
+		assertThat(speakers.findByGithubUsername("maren-albrecht").orElseThrow()).isEqualTo(maren);
+	}
+
+	@Test
+	void theOrganizerRunsARefreshFromTheDashboard() {
+		fakeGitHub.reset(Duration.ofMillis(10), 0);
+
+		assertThat(mvc.post()
+			.uri("/organizer/github/refresh")
+			.param("mode", "ONE_AT_A_TIME")
+			.with(user("dvega").roles("ORGANIZER"))
+			.with(csrf())).hasStatus3xxRedirection().hasRedirectedUrl("/organizer").flash().containsKey("sync");
+	}
+
+	@Test
+	void speakersCantRunARefresh() {
+		assertThat(mvc.post()
+			.uri("/organizer/github/refresh")
+			.param("mode", "ONE_AT_A_TIME")
+			.with(user("lenak").roles("SPEAKER"))
+			.with(csrf())).hasStatus(403);
+	}
+
+}
