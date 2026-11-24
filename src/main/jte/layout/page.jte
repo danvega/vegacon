@@ -1,7 +1,19 @@
+@import dev.danvega.vegacon.security.CurrentRequest
 @import gg.jte.Content
 @param String title
 @param String active = ""
 @param Content content
+!{var username = CurrentRequest.username();}
+!{var account = @`
+    @if(username == null)
+        <a href="/login" aria-current="${active.equals("login") ? "page" : null}">Log in</a>
+    @else
+        <form class="logout" method="post" action="/logout">
+            @template.tags.csrf()
+            <button class="btn btn-small" type="submit">Log out</button>
+        </form>
+    @endif
+`;}
 !{var links = @`
     <a href="/schedule" aria-current="${active.equals("schedule") ? "page" : null}">Schedule</a>
     <a href="/speakers" aria-current="${active.equals("speakers") ? "page" : null}">Speakers</a>
@@ -25,10 +37,16 @@
             <img class="brand-mark" src="/images/brand/vegacon-mark.svg" width="36" height="36" alt="">
             <span>VegaCon</span>
         </a>
-        <nav class="nav-links" aria-label="Main">${links}</nav>
+        <nav class="nav-links" aria-label="Main">
+            ${links}
+            ${account}
+            @if(username == null)
+                <a class="btn btn-dark btn-small" href="/tickets">Get a ticket</a>
+            @endif
+        </nav>
         <details class="menu">
             <summary>Menu</summary>
-            <nav aria-label="Main">${links}</nav>
+            <nav aria-label="Main">${links}${account}</nav>
         </details>
     </div>
 </header>
