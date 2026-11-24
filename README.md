@@ -1,91 +1,93 @@
-# Video 6: Web pages with JTE
+# Video 7: Security
 
-Show the schedule, the speakers, and each talk as pages in the browser.
+Lock the app down with Spring Security, then open the public pages again one rule at a time.
 
-**Start:** `06-start` · **Answer:** `06-end` · **Needs:** JDK 27 and Docker
+**Start:** `07-start` · **Answer:** `07-end` · **Needs:** JDK 27 and Docker
 
-The templates, CSS, JTE and DevTools are already here. Every page is a 404 until a controller feeds it.
+Each step below is one commit on `07-end`. To copy a step, run its command from your clone.
 
-Each step below is one commit on `06-end`. To copy a step, run its command from your clone.
+## New in Spring Boot 4
 
-## 1. Add the home page
+Boot 4 brings Spring Security 7:
 
-`landing.jte` asks for a `Conference conference` and a `List<TrackSummary> tracks`.
+- Security has its own test starter, `spring-boot-starter-security-test`.
+- The lambda DSL is the only DSL. `and()` and `authorizeRequests()` are gone.
+- `http.build()` no longer throws `Exception`.
+- `requestMatchers("/talks/*")` uses path patterns, like `@GetMapping`.
+- The API is marked with JSpecify annotations.
 
-Type `src/main/java/dev/danvega/vegacon/home/TrackSummary.java`:
+## 1. Add the Spring Security starter
 
-```java
-package dev.danvega.vegacon.home;
-
-import dev.danvega.vegacon.submission.Track;
-
-public record TrackSummary(Track track, long sessions) {
-}
+```bash
+git restore --source=origin/07-end~5 -- pom.xml
 ```
 
-Then `LandingController.java` in the same package:
+Restart the app. Every page now asks for a login. The user is `user`, and the password is in the log.
+
+## 2. Open the public site
+
+Type `src/main/java/dev/danvega/vegacon/security/SecurityConfig.java`:
 
 ```java
-@Controller
-class LandingController {
+@Configuration(proxyBeanMethods = false)
+class SecurityConfig {
 
-    private final Conferences conferences;
-
-    private final Program program;
-
-    LandingController(Conferences conferences, Program program) {
-        this.conferences = conferences;
-        this.program = program;
-    }
-
-    @GetMapping("/")
-    String landing(Model model) {
-        Conference conference = conferences.current();
-        List<ScheduledTalk> talks = program.talks(conference);
-        List<TrackSummary> tracks = Arrays.stream(Track.values())
-            .map(track -> new TrackSummary(track, talks.stream().filter(t -> t.submission().track() == track).count()))
-            .toList();
-        model.addAttribute("conference", conference);
-        model.addAttribute("tracks", tracks);
-        return "pages/landing";
+    @Bean
+    SecurityFilterChain securityFilterChain(HttpSecurity http) {
+        http.authorizeHttpRequests(requests -> requests
+            .requestMatchers("/css/**", "/images/**", "/favicon.svg", "/error").permitAll()
+            .requestMatchers(HttpMethod.GET, "/", "/schedule", "/speakers", "/speakers/*", "/talks/*").permitAll()
+            .requestMatchers(HttpMethod.GET, "/api/schedule").permitAll()
+            .anyRequest().authenticated())
+            .formLogin(Customizer.withDefaults());
+        return http.build();
     }
 
 }
 ```
 
-Open [localhost:8080](http://localhost:8080). Or copy the step:
+Or copy the step:
 
 ```bash
-git restore --source=origin/06-end~3 -- src
+git restore --source=origin/07-end~4 -- src
 ```
 
-## 2. Show the schedule page
+## 3. Add our own login page
 
 ```bash
-git restore --source=origin/06-end~2 -- src
+git restore --source=origin/07-end~3 -- src
 ```
 
-## 3. Show the speakers page and a page per speaker
+## 4. Add three demo users
 
 ```bash
-git restore --source=origin/06-end~1 -- src
+git restore --source=origin/07-end~2 -- src
 ```
 
-## 4. Show the talk page
+`dvega`, `lenak` and `jordan`. Each password is the username.
+
+## 5. Let an organizer do what everyone can
 
 ```bash
-git restore --source=origin/06-end -- src
+git restore --source=origin/07-end~1 -- src
+```
+
+## 6. Show who's logged in
+
+```bash
+git restore --source=origin/07-end -- src
 ```
 
 ## Check your work
 
-Click through the schedule, a talk, and a speaker. [/talks/99999](http://localhost:8080/talks/99999) is a 404 page. Edit a template and refresh: no restart needed.
+Open [/tickets](http://localhost:8080/tickets) as each user: `jordan` and `dvega` get in, `lenak` gets a 403.
 
 ## Using a coding agent?
 
 ```text
-This Spring Boot 4 app has finished JTE templates in src/main/jte. Don't change them. Write
-the controllers and view models their @param lines need: GET /, /schedule (day, track and
-format filters), /speakers, /speakers/{id} and /talks/{id}, using the existing Program service.
-A talk or speaker that isn't on the schedule is a 404. Make sure ./mvnw test passes.
+Add Spring Security to this Spring Boot 4 app. Keep GET /, /schedule, /speakers, /speakers/*,
+/talks/*, /api/schedule, /css/**, /images/**, /favicon.svg and /error open, and lock the rest.
+Use src/main/jte/pages/login.jte as the login page. Add in-memory users dvega (ORGANIZER),
+lenak (SPEAKER) and jordan (ATTENDEE), password same as username. /tickets needs ATTENDEE, and
+ORGANIZER can do everything. Show who's logged in in the nav. Make sure ./mvnw test passes.
 ```

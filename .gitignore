@@ -31,3 +31,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### jte ###
+# Templates compiled on the fly in development mode
+jte-classes/
