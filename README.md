@@ -1,91 +1,110 @@
-# Video 3: Your first endpoint
+# Video 4: Postgres, Flyway and Spring Data JDBC
 
-Add `GET /api/schedule`, which returns the conference and three talks as JSON.
+Give the app a real database: Postgres from Docker Compose, tables from Flyway, and Spring Data JDBC repositories.
 
-**Start:** `03-start` · **Answer:** `03-end` · **Needs:** JDK 27
+**Start:** `04-start` · **Answer:** `04-end` · **Needs:** JDK 27 and Docker
 
-Type along. Each step is one commit on `03-end`.
+Each step below is one commit on `04-end`. To copy a step, run its command from your clone.
 
-## 1. Add two records
+## New in Spring Boot 4
 
-`src/main/java/dev/danvega/vegacon/api/Session.java`:
+- Flyway has its own starter, `spring-boot-starter-flyway`. Without it, migrations quietly don't run.
+- Each starter has a test starter, like `spring-boot-starter-data-jdbc-test`.
+
+## 1. Add the starters
+
+```bash
+git restore --source=origin/04-end~4 -- pom.xml src
+```
+
+Data JDBC, Flyway, the PostgreSQL driver, Docker Compose, and Testcontainers. Docker Compose is off in tests, so Testcontainers gives the tests their own Postgres.
+
+## 2. Start Postgres with Docker Compose
+
+```bash
+git restore --source=origin/04-end~3 -- compose.yaml src
+```
+
+Run the app. Boot starts Postgres 18 for you.
+
+## 3. Create the tables
+
+```bash
+git restore --source=origin/04-end~2 -- src
+```
+
+The log says Flyway applied 1 migration.
+
+## 4. Add the records
+
+Type `Speaker` in `src/main/java/dev/danvega/vegacon/speaker/Speaker.java`:
 
 ```java
-package dev.danvega.vegacon.api;
+package dev.danvega.vegacon.speaker;
 
-import java.time.LocalDateTime;
+import org.springframework.data.annotation.Id;
 
-public record Session(String title, String speaker, String room, LocalDateTime startsAt) {
+public record Speaker(
+        @Id Long id,
+        String name,
+        String email,
+        String jobTitle,
+        String company,
+        String bio,
+        String githubUsername,
+        String avatarUrl) {
 }
 ```
 
-`src/main/java/dev/danvega/vegacon/api/Schedule.java`:
+Then copy `Conference` and `Submission`:
 
-```java
-package dev.danvega.vegacon.api;
-
-import java.util.List;
-
-public record Schedule(String conference, List<Session> sessions) {
-}
+```bash
+git restore --source=origin/04-end~1 -- src
 ```
 
-## 2. Add the controller
+## 5. Add the repositories
 
-`src/main/java/dev/danvega/vegacon/api/ScheduleApiController.java`:
+Type `SpeakerRepository` in the same package:
 
 ```java
-package dev.danvega.vegacon.api;
+package dev.danvega.vegacon.speaker;
 
-import java.util.List;
+import java.util.Optional;
 
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.data.repository.ListCrudRepository;
 
-@RestController
-class ScheduleApiController {
+public interface SpeakerRepository extends ListCrudRepository<Speaker, Long> {
 
-    @GetMapping("/api/schedule")
-    Schedule schedule() {
-        return new Schedule("VegaCon 2027", List.of());
-    }
+    Optional<Speaker> findByGithubUsername(String githubUsername);
 
 }
 ```
 
-## 3. Return three sessions
+Then copy the other two:
 
-Replace `List.of()` with three talks:
-
-```java
-return new Schedule("VegaCon 2027", List.of(
-        new Session("Fundamentals of Software Engineering in the age of AI", "Nate Schutta and Dan Vega",
-                "Main Hall", LocalDateTime.of(2027, 6, 9, 9, 0)),
-        new Session("Keynote: Spring Boot 4 in production", "Maren Albrecht", "Main Hall",
-                LocalDateTime.of(2027, 6, 9, 16, 15)),
-        new Session("Closing keynote: the next ten years of Java at work", "Yuki Sato", "Main Hall",
-                LocalDateTime.of(2027, 6, 10, 16, 15))));
+```bash
+git restore --source=origin/04-end -- src
 ```
-
-Add `import java.time.LocalDateTime;`.
 
 ## Check your work
 
 ```bash
-./mvnw spring-boot:run
+./mvnw test
 ```
 
 ```bash
-curl localhost:8080/api/schedule
+docker compose exec postgres psql -U vegacon -c '\dt'
 ```
 
-You see `"conference": "VegaCon 2027"` and three sessions.
+You see five tables, plus `flyway_schema_history`.
 
 ## Using a coding agent?
 
 ```text
-In this Spring Boot 4 app, add GET /api/schedule in the package dev.danvega.vegacon.api.
-Add records Session(String title, String speaker, String room, LocalDateTime startsAt) and
-Schedule(String conference, List<Session> sessions), and a @RestController that returns
-"VegaCon 2027" with three hard-coded sessions. Don't add dependencies.
+Add PostgreSQL with Spring Data JDBC to this Spring Boot 4 app: the Data JDBC, Flyway,
+PostgreSQL, Docker Compose and Testcontainers dependencies, a compose.yaml with postgres:18
+and a named volume, and lifecycle-management start-only. Add a Flyway migration for the tables
+conference, speaker, submission, session and schedule_break. Add @Id records for Conference,
+Speaker and Submission, and a ListCrudRepository for each, with findByGithubUsername on
+SpeakerRepository. Make sure ./mvnw test passes.
 ```
