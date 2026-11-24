@@ -130,7 +130,7 @@ class VegaconWebTests {
 		assertThat(mvc.get().uri("/speakers")).hasStatusOk().bodyText()
 			.contains("href=\"/speakers/" + nate + "\"")
 			.containsSubsequence("Aiko Tanaka", "Alina Yurenko", "Chris DeMars", "Chris Judd", "Cora Iberkleid", "Craig Walls",
-					"Daniel Garnier-Moiroux", "James Ward", "Nate Schutta", "Paul Bakker", "Spencer Gibb", "Venkat Subramaniam", "Yuki Sato")
+					"Daniel Garnier-Moiroux", "Dan Vega", "James Ward", "Nate Schutta", "Paul Bakker", "Spencer Gibb", "Venkat Subramaniam", "Yuki Sato")
 			.doesNotContain("Aardvark Unscheduled");
 	}
 
@@ -161,6 +161,18 @@ class VegaconWebTests {
 			.contains("Virtual threads, two years later", "What changed after moving 40 endpoints",
 					"Wed, June 9", "10:00 AM to 10:45 AM", "Cuyahoga", "400 seats", "Tomás Ferreira",
 					"href=\"/speakers/", "Also at this time", "Retrieval-augmented generation without the hype");
+	}
+
+	@Test
+	void keynoteListsBothPresentersAndAppearsOnBothProfiles() {
+		Long keynote = talk("Fundamentals of Software Engineering in the age of AI");
+		Long dan = speakers.findByGithubUsername("danvega").orElseThrow().id();
+		assertThat(mvc.get().uri("/talks/{id}", keynote)).hasStatusOk().bodyText()
+			.contains("Nate Schutta", "Dan Vega", "href=\"/speakers/" + nate + "\"", "href=\"/speakers/" + dan + "\"");
+		assertThat(mvc.get().uri("/speakers/{id}", dan)).hasStatusOk().bodyText()
+			.contains("Dan Vega", "@danvega", "href=\"/talks/" + keynote + "\"");
+		assertThat(mvc.get().uri("/schedule")).hasStatusOk().bodyText()
+			.contains("Nate Schutta &amp; Dan Vega");
 	}
 
 	@Test
