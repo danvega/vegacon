@@ -1,87 +1,65 @@
-# Video 15: Spring AI (bonus)
+# Video 16: Observability
 
-Add Ask VegaCon, a chat on every page that answers from the real schedule.
+See traces, logs, and metrics for VegaCon in Grafana.
 
-**Start:** `15-start` · **Answer:** `15-end` · **Needs:** JDK 27, Docker, and an OpenAI API key
+**Start:** `16-start` · **Answer:** `16-end` · **Needs:** JDK 27 and Docker, and port 3000 free
 
-```bash
-export OPENAI_API_KEY=your-key
-```
+## New in Spring Boot 4
 
-In IntelliJ, set it in the run configuration's environment variables instead. Without a key the app still starts, and the chat says it isn't set up.
+- `spring-boot-starter-opentelemetry` brings traces, metrics, and logs over OTLP in one starter.
 
-Each step below copies the code from a commit on `15-end`. Run its command from your clone.
+## 1. Copy the finished code
 
-## 1. Add the Spring AI OpenAI starter
-
-This adds the Spring AI 2.0.2 BOM and `spring-ai-starter-model-openai` to `pom.xml`. `application.yaml` gets the key, the model, and switches off the starter's other models, since we only chat.
+There's nothing to type in this video. Copy it all:
 
 ```bash
-git restore --source=origin/15-end~6 -- pom.xml src
+git restore --source=origin/16-end -- pom.xml compose.yaml src
 ```
 
-Reload Maven in your IDE after this step.
+Reload Maven and restart the app.
 
-## 2. Add the chat to every page
+## 2. The starter
 
-This adds the chat box, its JavaScript, the system prompt in `prompts/ask-vegacon.md`, and `POST /ask`. `AskVegaCon` builds a `ChatClient` with that system prompt. It can chat, but it knows nothing about VegaCon yet.
+One dependency in `pom.xml`:
 
-```bash
-git restore --source=origin/15-end~5 -- src
+```xml
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-opentelemetry</artifactId>
+</dependency>
 ```
 
-## 3. Answer from the schedule with tools
+## 3. Grafana in Docker Compose
 
-```bash
-git restore --source=origin/15-end~4 -- src
+One service in `compose.yaml`:
+
+```yaml
+grafana-lgtm:
+  image: 'grafana/otel-lgtm:0.33.1'
+  ports:
+    - '3000:3000'
+    - '4317'
+    - '4318'
 ```
 
-`ConferenceGuide` has four `@Tool` methods. The model calls them to look things up:
+That container runs Grafana with Tempo (traces), Loki (logs), and Prometheus (metrics). Boot's Docker Compose support finds its OTLP ports, so there's no endpoint to set.
 
-```java
-@Tool(description = "Find sessions by topic. Matches words in the title, abstract, track, format, level, or speaker names.")
-List<Session> findSessions(@ToolParam(description = "A topic or a few words, for example 'virtual threads'") String query) {
-```
+## 4. See it in Grafana
 
-One line in `AskVegaCon` hands them to the chat:
+Open [localhost:3000](http://localhost:3000), then go to **Explore**.
 
-```java
-this.chat = builder.defaultSystem(systemPrompt).defaultTools(guide).build();
-```
+- **Tempo:** run a GitHub refresh as `dvega`. Its trace holds every GitHub call.
+- **Loki:** the app's logs, each with its trace ID.
+- **Prometheus:** query `vegacon_submissions_pending`, the talks that still need a decision.
 
-Ask "When is the opening keynote?"
+## What else the code adds
 
-## 4. Remember the conversation
-
-A `MessageChatMemoryAdvisor` keeps each visitor's conversation, so a follow-up like "where is it?" works. The "New chat" button clears it.
-
-```bash
-git restore --source=origin/15-end~3 -- src
-```
-
-## 5. Turn down off-topic questions
-
-`OnTopicGuard` is an advisor that runs before the model. A question with no conference words gets a canned answer, and no model call is made.
-
-```bash
-git restore --source=origin/15-end~2 -- src
-```
-
-## 6. Cap how many questions it answers
-
-Every answer is a paid model call, and anyone can ask. `AskQuota` allows 5 questions per visitor per hour and 50 a day. Both are set under `spring.ask` in `application.yaml`.
-
-```bash
-git restore --source=origin/15-end~1 -- src
-```
-
-## 7. Test it without calling OpenAI
-
-The tests swap in a stand-in `ChatModel`, so they run without a real key and cost nothing.
-
-```bash
-git restore --source=origin/15-end -- src
-```
+- `management.tracing.sampling.probability: 1.0` keeps every trace. Boot keeps 1 in 10 by default.
+- `ContextExecutorService.wrap(...)` in `GitHubSync` carries the trace into each virtual thread from video 13.
+- The OpenTelemetry Logback appender sends logs. Boot exports logs, but it doesn't collect them.
+- `SubmissionMetrics` adds the pending gauge and a `vegacon.submissions` counter.
+- `management.observations.enable.spring.security: false` drops a span for each security filter.
+- `spring.docker.compose.start.skip: never` makes Boot start Grafana even when Postgres is already running.
 
 ## Check your work
 
@@ -89,17 +67,17 @@ git restore --source=origin/15-end -- src
 ./mvnw test
 ```
 
-All 89 tests pass. Then ask the chat about the schedule, and ask for a poem.
+All 90 tests pass.
 
 ## Good to know
 
-- `gpt-6-luna` can't mix reasoning with tool calls on the API Spring AI 2.0 uses, so `application.yaml` sets `reasoning-effort: none`.
+- The Logback appender's version has to match the OpenTelemetry version Boot manages. The comment in `pom.xml` says which. Move them together when you upgrade Boot.
 
 ## Using a coding agent?
 
 ```text
-Add Ask VegaCon to this Spring Boot 4 app with Spring AI 2.0.2 and OpenAI: a chat box on every
-page that posts to POST /ask. Use a ChatClient with @Tool methods over the schedule, keep chat
-memory per session, turn down off-topic questions before the model call, and cap questions per
-visitor and per day. Tests must not call OpenAI. Make sure ./mvnw test passes.
+Add observability to this Spring Boot 4 app: spring-boot-starter-opentelemetry, grafana/otel-lgtm
+in compose.yaml, every trace kept, the trace carried into GitHubSync's virtual threads, logs sent
+with the OpenTelemetry Logback appender, a vegacon.submissions counter, and no Spring Security
+spans. Make sure ./mvnw test passes.
 ```
