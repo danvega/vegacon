@@ -1,98 +1,75 @@
-# Video 8: Submit a talk
+# Video 9: Testing
 
-A speaker submits a talk, and an organizer accepts or rejects it.
+Test the pages, the call for papers, security, and the API against a real Postgres.
 
-**Start:** `08-start` · **Answer:** `08-end` · **Needs:** JDK 27 and Docker
+**Start:** `09-start` · **Answer:** `09-end` · **Needs:** JDK 27 and Docker
 
-Each step below is one commit on `08-end`. To copy a step, run its command from your clone.
+Each step below is one commit on `09-end`. To copy a step, run its command from your clone.
 
-## 1. Add the Validation starter
+## New in Spring Boot 4
 
-```bash
-git restore --source=origin/08-end~6 -- pom.xml
-```
+- Each starter has its own test starter, like `spring-boot-starter-webmvc-test`.
+- `RestTestClient` is new in Spring Framework 7.
 
-Restart the app.
+## 1. Test the pages with MockMvcTester
 
-## 2. Show a speaker their own submissions
-
-```bash
-git restore --source=origin/08-end~5 -- src
-```
-
-Log in as `lenak` and open **My submissions**.
-
-## 3. Add the call for papers form
-
-Copy the form and the controller:
-
-```bash
-git restore --source=origin/08-end~4 -- src
-```
-
-Then type the validation in `TalkForm`:
+Type one test in `src/test/java/dev/danvega/vegacon/VegaconWebTests.java`:
 
 ```java
-public record TalkForm(
-        @NotBlank @Size(max = TalkForm.TITLE_MAX) String title,
-        @NotBlank @Size(min = TalkForm.DESCRIPTION_MIN, max = TalkForm.DESCRIPTION_MAX) String description,
-        @NotNull Track track,
-        @NotNull Format format,
-        @NotNull Level level) {
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+@Transactional
+class VegaconWebTests {
+
+    @Autowired
+    MockMvcTester mvc;
+
+    @Test
+    void scheduleOpensOnTheFirstConferenceDay() {
+        assertThat(mvc.get().uri("/schedule")).hasStatusOk()
+            .bodyText()
+            .contains("Fundamentals of Software Engineering in the age of AI", "17 sessions on this day · 3 rooms");
+    }
+
+}
 ```
 
-And `@Valid` in `CfpController`:
+What each part does:
 
-```java
-ModelAndView submit(@Valid TalkForm form, BindingResult result, RedirectAttributes redirect) {
-```
+- `@SpringBootTest` starts the whole app, without a real web server.
+- `@AutoConfigureMockMvc` gives you `MockMvcTester`, which calls your controllers directly.
+- `@Import(TestcontainersConfiguration.class)` starts Postgres in a container. Flyway and the loader fill it, so the sample data is the test data.
+- `@Transactional` rolls back anything a test changes.
+- The test asks for `/schedule`, expects a 200, and checks the page text.
 
-Try it: submit a description that's too short.
-
-## 4. Enforce the CFP rules
+## 2. Bring in the rest of the tests
 
 ```bash
-git restore --source=origin/08-end~3 -- src
+git restore --source=origin/09-end -- src/test
 ```
 
-A speaker can send 3 talks. After the closing date, the form answers `409`.
+What they test:
 
-## 5. Add the organizer dashboard
-
-```bash
-git restore --source=origin/08-end~2 -- src
-```
-
-Log in as `dvega`. You land on the dashboard. Accept a talk.
-
-## 6. Check the seed file before loading it
-
-```bash
-git restore --source=origin/08-end~1 -- src
-```
-
-## 7. Answer API errors with problem details
-
-```bash
-git restore --source=origin/08-end -- src
-```
-
-```bash
-curl -i -H 'Accept: application/xml' localhost:8080/api/schedule
-```
-
-You get a `406` as `application/problem+json`.
+- `VegaconWebTests`: the pages, and the call for papers. A fixed `Clock` on October 1, 2026 keeps the CFP open, and one test moves the closing date into the past to get a `409`.
+- `SecurityTests`: each area as each demo user, logins, and CSRF.
+- `OrganizerDashboardTests`: accepting and rejecting talks.
+- `SampleDataLoaderTests`: the sample data loads once, and a broken JSON file fails with a clear message.
+- `ScheduleApiTests`: `/api/schedule` over real HTTP with `RestTestClient`.
 
 ## Check your work
 
-Log in as `lenak` and submit a talk. Log in as `dvega` and accept it.
+```bash
+./mvnw test
+```
+
+All 40 tests pass.
 
 ## Using a coding agent?
 
 ```text
-Add a call for papers to this Spring Boot 4 app. Speakers submit a talk at /cfp with Bean
-Validation (title up to 90 characters, description 280 to 2,000, track, format and level
-required, no KEYNOTE), at most 3 talks each, and a 409 after the CFP closes. Speakers see their
-talks at /my/submissions. Organizers accept or reject talks at /organizer and land there after
-login. Make sure ./mvnw test passes.
+Add tests to this Spring Boot 4 app with the existing TestcontainersConfiguration. Use
+MockMvcTester for the pages and the call for papers (with a fixed Clock bean for the closing
+date), spring-security-test for each demo user, and RestTestClient for /api/schedule.
+Don't change the app code. Make sure ./mvnw test passes.
 ```
