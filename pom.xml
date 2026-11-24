@@ -165,6 +165,28 @@
 	<build>
 		<plugins>
 			<plugin>
+				<!-- Turns the jte templates into Java at build time. The prod profile serves these
+				     compiled templates, so a jar on a server doesn't need src/main/jte. It also means
+				     a broken template fails the build instead of the first page view. -->
+				<groupId>gg.jte</groupId>
+				<artifactId>jte-maven-plugin</artifactId>
+				<version>${jte.version}</version>
+				<configuration>
+					<sourceDirectory>${project.basedir}/src/main/jte</sourceDirectory>
+					<contentType>Html</contentType>
+					<!-- Must match gg.jte.trim-control-structures in application.yaml -->
+					<trimControlStructures>true</trimControlStructures>
+				</configuration>
+				<executions>
+					<execution>
+						<phase>generate-sources</phase>
+						<goals>
+							<goal>generate</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
 				<!-- NullAway turns JSpecify's @Nullable and @NullMarked into compile errors -->
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
@@ -172,7 +194,7 @@
 					<compilerArgs>
 						<arg>-XDcompilePolicy=simple</arg>
 						<arg>--should-stop=ifError=FLOW</arg>
-						<arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:ERROR -XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:JSpecifyMode=true -XepExcludedPaths:.*/src/test/.*</arg>
+						<arg>-Xplugin:ErrorProne -XepDisableAllChecks -Xep:NullAway:ERROR -XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:JSpecifyMode=true -XepExcludedPaths:.*/src/test/.*|.*/generated-sources/jte/.*</arg>
 					</compilerArgs>
 					<annotationProcessorPaths>
 						<path>
@@ -190,6 +212,19 @@
 							<version>${nullaway.version}</version>
 						</path>
 					</annotationProcessorPaths>
+				</configuration>
+			</plugin>
+			<plugin>
+				<!-- Tests use the templates the build compiled, the same ones the server serves.
+				     In development mode, test contexts compiled templates on demand into the same
+				     jte-classes folder at the same time, and a test failed now and then. -->
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<systemPropertyVariables>
+						<gg.jte.development-mode>false</gg.jte.development-mode>
+						<gg.jte.use-precompiled-templates>true</gg.jte.use-precompiled-templates>
+					</systemPropertyVariables>
 				</configuration>
 			</plugin>
 			<plugin>

@@ -25,12 +25,25 @@ class AskController {
 
 	private final AskVegaCon assistant;
 
-	AskController(AskVegaCon assistant) {
+	private final AskQuota quota;
+
+	AskController(AskVegaCon assistant, AskQuota quota) {
 		this.assistant = assistant;
+		this.quota = quota;
 	}
 
 	@PostMapping("/ask")
 	ResponseEntity<AskVegaCon.Answer> ask(@Valid @RequestBody Question question, HttpSession session) {
+		switch (quota.take(session)) {
+			case VISITOR_LIMIT -> {
+				return tooMany("You've asked a lot of questions. Take a break and try again in an hour.");
+			}
+			case DAILY_LIMIT -> {
+				return tooMany("Ask VegaCon has answered all the questions it can for today. Try again tomorrow.");
+			}
+			case OK -> {
+			}
+		}
 		AskVegaCon.Answer answer = assistant.ask(conversationId(session), question.question());
 		return ResponseEntity.status(answer.answered() ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE).body(answer);
 	}
@@ -43,6 +56,10 @@ class AskController {
 			session.removeAttribute(CONVERSATION);
 		}
 		return ResponseEntity.noContent().build();
+	}
+
+	private static ResponseEntity<AskVegaCon.Answer> tooMany(String text) {
+		return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(new AskVegaCon.Answer(text, false));
 	}
 
 	private static String conversationId(HttpSession session) {

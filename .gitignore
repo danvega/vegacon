@@ -39,6 +39,8 @@ jte-classes/
 # Design mockups, speaker research, and reference screenshots
 /design/
 .claude/settings.local.json
+# Claude Code's app preview setup, local to this machine
+.claude/launch.json
 # Dan's planning and instructor notes stay on this machine
 /docs/
 /.shipit/

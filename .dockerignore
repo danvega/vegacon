@@ -1,0 +1,7 @@
+# Nothing goes to the Docker build unless it's named here. The build needs the Maven wrapper,
+# the pom, and src/main. An allowlist, so a file added at the root later can't reach the image.
+*
+!mvnw
+!.mvn/
+!pom.xml
+!src/main/

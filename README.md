@@ -4,6 +4,8 @@ VegaCon is the website for a made-up developer conference, built to teach Spring
 
 The conference isn't real, but the app is. It has a schedule, speaker pages, a call for papers (CFP), an organizer dashboard, a versioned API, and an optional AI chat. Sample data and demo logins are included. There are no real tickets or payments.
 
+Tested with Java 27, Spring Boot 4.2.0, and Spring AI 2.0.2.
+
 ## What's inside
 
 **The stack:** Spring Boot 4.2 on Java 27, Spring MVC with JTE templates, Spring Data JDBC, PostgreSQL 18, Flyway, Spring Security, Spring AI, and OpenTelemetry with Grafana. Pages render on the server with plain CSS and a little JavaScript.
@@ -48,14 +50,14 @@ You don't need to install Maven. The project includes the Maven wrapper (`./mvnw
 
    On Windows, use `mvnw.cmd` instead of `./mvnw`.
 
-3. Open [localhost:8080](http://localhost:8080).
+3. Open [localhost:8090](http://localhost:8090).
 
 On the first run, Spring Boot starts PostgreSQL and Grafana in Docker, creates the tables, and loads the sample data. You don't set up a database yourself. The first run also downloads the Grafana image, which is close to 1 GB.
 
-If port 8080 is already in use, pick another one:
+The finished app runs on port 8090, so your own course app can use the usual 8080 at the same time. If 8090 is taken, pick another port:
 
 ```sh
-./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8090
+./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8091
 ```
 
 ### Demo logins
@@ -98,10 +100,10 @@ The app sends traces, logs, and metrics to Grafana with OpenTelemetry. Open [loc
 ### Call the API
 
 ```sh
-curl -i http://localhost:8080/api/schedule
-curl -i -H 'API-Version: 2' http://localhost:8080/api/schedule
-curl -i http://localhost:8080/api/v2/schedule
-curl -i http://localhost:8080/api/versions
+curl -i http://localhost:8090/api/schedule
+curl -i -H 'API-Version: 2' http://localhost:8090/api/schedule
+curl -i http://localhost:8090/api/v2/schedule
+curl -i http://localhost:8090/api/versions
 ```
 
 - **Version 1** is the default. It shows one speaker per talk and sends headers saying it's going away.
@@ -164,19 +166,11 @@ The code is organized by feature, under `src/main/java/dev/danvega/vegacon`:
 
 Templates are in `src/main/jte`. Database migrations are in `src/main/resources/db/migration`.
 
-## Course outline
+## The course
 
-The course builds VegaCon in this order. The code here is the finished app.
+This branch, `main`, is the finished app. The course builds it from an empty start.spring.io project, one feature per video, adding each starter only when a video needs it.
 
-1. Requests, controllers, and JTE templates
-2. Records, repositories, PostgreSQL with Docker Compose, and Flyway
-3. Form validation, configuration properties, profiles, and testing with a fixed `Clock`
-4. Login, roles, and CSRF with Spring Security
-5. Co-speakers and API versioning
-6. HTTP interface clients, retries, concurrency limits, virtual threads, lazy JDBC connections, and AOT repositories
-7. Null safety with JSpecify and NullAway
-8. Spring AI tools, chat memory, and advisors
-9. Traces, logs, and metrics with the OpenTelemetry starter
+The finished app runs on port 8090, so you can keep it open while your own course app runs on 8080.
 
 ## Going further
 
@@ -263,3 +257,7 @@ VegaCon is made up, but some of its speakers are real people. Their talks and ti
 | Venkat Subramaniam | [agiledeveloper.com](https://agiledeveloper.com/web) |
 
 Every other speaker is fictional, and their portraits are AI-generated.
+
+## Deploying the live site
+
+The course doesn't cover deployment. If you're curious how the public site runs, see [DEPLOY.md](DEPLOY.md).

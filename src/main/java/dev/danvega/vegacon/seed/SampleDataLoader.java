@@ -79,7 +79,14 @@ class SampleDataLoader implements CommandLineRunner {
 			log.info("Sample data already loaded, skipping {}", file.getFilename());
 			return;
 		}
+		load();
+	}
 
+	/**
+	 * Read the JSON file and save everything in it. The tables must be empty. {@link DemoReset}
+	 * calls this after it empties them.
+	 */
+	public void load() throws Exception {
 		// The auto-configured JsonMapper already knows java.time. No modules to register.
 		SampleData data = jsonMapper.readValue(file.getInputStream(), SampleData.class);
 

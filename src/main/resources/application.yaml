@@ -1,3 +1,8 @@
+server:
+  # The finished app lives on 8090. While you build along with the course, your own app uses
+  # Boot's default, 8080, so both can run at once.
+  port: 8090
+
 spring:
   application:
     name: vegacon
@@ -20,7 +25,7 @@ spring:
       # The GitHub HTTP interface (GitHubConfig) gets a RestClient built from these settings
       github:
         # The fake GitHub inside this app. Point it at https://api.github.com for the real one.
-        base-url: http://localhost:${server.port:8080}/fake-github
+        base-url: http://localhost:${server.port:8090}/fake-github
         default-header:
           X-GitHub-Api-Version: 2022-11-28
         read-timeout: 5s
@@ -78,6 +83,10 @@ vegacon:
       seats: 400
     - name: Erie
       seats: 250
+  # Every chat answer is a paid model call, and anyone can ask. These cap the cost.
+  ask:
+    per-visitor-per-hour: 5
+    per-day: 50
   # The fake GitHub answers slowly, and fails every 5th request with a 503
   fake-github:
     latency: 500ms

@@ -98,7 +98,7 @@ class SecurityTests {
 		for (String page : new String[] { "/", "/schedule", "/speakers", "/cfp", "/my/submissions", "/organizer" }) {
 			assertThat(mvc.get().uri(page).with(user("dvega").roles("ORGANIZER"))).as(page)
 				.bodyText()
-				.contains("/images/speakers/danvega-photo.png", ">Dashboard<", ">My submissions<", "Log out");
+				.contains("/images/speakers/dan-vega.jpg", ">Dashboard<", ">My submissions<", "Log out");
 		}
 	}
 

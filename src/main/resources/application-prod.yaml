@@ -1,0 +1,36 @@
+# The public site. Turn this on with SPRING_PROFILES_ACTIVE=prod.
+# The host supplies the database with three environment variables:
+# SPRING_DATASOURCE_URL (jdbc:postgresql://...), SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD.
+# Set OPENAI_API_KEY for the chat. Without it the chat says it isn't set up.
+
+server:
+  # Most hosts tell the app which port to use in PORT
+  port: ${PORT:8080}
+  # The host's proxy handles HTTPS. This makes redirects, like the one after login, use https too.
+  forward-headers-strategy: framework
+
+gg:
+  jte:
+    # Serve the templates the build compiled, not the files in src/main/jte
+    development-mode: false
+    use-precompiled-templates: true
+
+management:
+  # There's no Grafana on the server. Without these the app tries to send traces, metrics,
+  # and logs to localhost every few seconds and fills the log with errors.
+  tracing:
+    export:
+      enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  logging:
+    export:
+      otlp:
+        enabled: false
+
+vegacon:
+  demo:
+    # Every night at 4 AM Eastern, put the sample data back. Visitors share the demo logins.
+    reset-cron: "0 0 4 * * *"
