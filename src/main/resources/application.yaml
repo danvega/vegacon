@@ -6,3 +6,9 @@ spring:
       # Start Postgres if it isn't running, but never stop it on shutdown. Other apps and
       # test runs can share it, and one of them stopping shouldn't cut the others off.
       lifecycle-management: start-only
+
+gg:
+  jte:
+    # jte compiles templates from src/main/jte on the fly, so a template edit shows up on refresh
+    development-mode: true
+    trim-control-structures: true

@@ -1,76 +1,91 @@
-# Video 5: Sample data and a real schedule
+# Video 6: Web pages with JTE
 
-Load VegaCon 2027 from a JSON file, and serve `GET /api/schedule` from Postgres.
+Show the schedule, the speakers, and each talk as pages in the browser.
 
-**Start:** `05-start` · **Answer:** `05-end` · **Needs:** JDK 27 and Docker
+**Start:** `06-start` · **Answer:** `06-end` · **Needs:** JDK 27 and Docker
 
-Each step below is one commit on `05-end`. To copy a step, run its command from your clone.
+The templates, CSS, JTE and DevTools are already here. Every page is a 404 until a controller feeds it.
 
-## New in Spring Boot 4
+Each step below is one commit on `06-end`. To copy a step, run its command from your clone.
 
-- Jackson 3 lives in the `tools.jackson` packages.
-- Boot gives you a `JsonMapper` that already knows `LocalDate` and `LocalTime`. No modules to register.
+## 1. Add the home page
 
-## 1. Add the sample data file
+`landing.jte` asks for a `Conference conference` and a `List<TrackSummary> tracks`.
 
-```bash
-git restore --source=origin/05-end~4 -- src
-```
-
-35 speakers, 54 talks, and 7 breaks.
-
-## 2. Load it with the JsonMapper
-
-```bash
-git restore --source=origin/05-end~3 -- src
-```
-
-The line to type, in `SampleDataLoader`:
+Type `src/main/java/dev/danvega/vegacon/home/TrackSummary.java`:
 
 ```java
-SampleData data = jsonMapper.readValue(file.getInputStream(), SampleData.class);
+package dev.danvega.vegacon.home;
+
+import dev.danvega.vegacon.submission.Track;
+
+public record TrackSummary(Track track, long sessions) {
+}
 ```
 
-The loader skips a database that already has a conference.
+Then `LandingController.java` in the same package:
 
-## 3. Put the talks on the schedule
+```java
+@Controller
+class LandingController {
 
-```bash
-git restore --source=origin/05-end~2 -- src
+    private final Conferences conferences;
+
+    private final Program program;
+
+    LandingController(Conferences conferences, Program program) {
+        this.conferences = conferences;
+        this.program = program;
+    }
+
+    @GetMapping("/")
+    String landing(Model model) {
+        Conference conference = conferences.current();
+        List<ScheduledTalk> talks = program.talks(conference);
+        List<TrackSummary> tracks = Arrays.stream(Track.values())
+            .map(track -> new TrackSummary(track, talks.stream().filter(t -> t.submission().track() == track).count()))
+            .toList();
+        model.addAttribute("conference", conference);
+        model.addAttribute("tracks", tracks);
+        return "pages/landing";
+    }
+
+}
 ```
 
-## 4. Join sessions, talks and speakers in Program
+Open [localhost:8080](http://localhost:8080). Or copy the step:
 
 ```bash
-git restore --source=origin/05-end~1 -- src
+git restore --source=origin/06-end~3 -- src
 ```
 
-## 5. Serve the schedule from Postgres
+## 2. Show the schedule page
 
 ```bash
-git restore --source=origin/05-end -- src
+git restore --source=origin/06-end~2 -- src
+```
+
+## 3. Show the speakers page and a page per speaker
+
+```bash
+git restore --source=origin/06-end~1 -- src
+```
+
+## 4. Show the talk page
+
+```bash
+git restore --source=origin/06-end -- src
 ```
 
 ## Check your work
 
-```bash
-./mvnw spring-boot:run
-```
-
-```bash
-curl localhost:8080/api/schedule
-```
-
-You see 39 sessions. Restart the app: the log says the data is already loaded.
-
-Changed the JSON file? Run `docker compose down -v` to start fresh.
+Click through the schedule, a talk, and a speaker. [/talks/99999](http://localhost:8080/talks/99999) is a 404 page. Edit a template and refresh: no restart needed.
 
 ## Using a coding agent?
 
 ```text
-In this Spring Boot 4 app, load src/main/resources/data/vegacon-2027.json into Postgres on
-startup, only when the conference table is empty, with the auto-configured Jackson 3 JsonMapper.
-Add Session and ScheduleBreak records and repositories, and a Program service that returns the
-scheduled talks with their speakers. Serve GET /api/schedule from Program, keeping the
-Schedule and Session records. Make sure ./mvnw test passes.
+This Spring Boot 4 app has finished JTE templates in src/main/jte. Don't change them. Write
+the controllers and view models their @param lines need: GET /, /schedule (day, track and
+format filters), /speakers, /speakers/{id} and /talks/{id}, using the existing Program service.
+A talk or speaker that isn't on the schedule is a 404. Make sure ./mvnw test passes.
 ```
