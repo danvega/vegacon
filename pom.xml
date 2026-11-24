@@ -32,6 +32,8 @@
 		<errorprone.version>2.50.0</errorprone.version>
 		<nullaway.version>0.14.1</nullaway.version>
 		<spring-ai.version>2.0.2</spring-ai.version>
+		<!-- Built against OpenTelemetry 1.68.0, the version Boot 4.2.0 manages. Move both together. -->
+		<opentelemetry-logback-appender.version>2.34.0-alpha</opentelemetry-logback-appender.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -68,6 +70,12 @@
 			<!-- Traces, metrics, and logs over OTLP. Docker Compose starts grafana/otel-lgtm to receive them. -->
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-opentelemetry</artifactId>
+		</dependency>
+		<dependency>
+			<!-- Boot exports logs but doesn't collect them. This Logback appender hands them over. -->
+			<groupId>io.opentelemetry.instrumentation</groupId>
+			<artifactId>opentelemetry-logback-appender-1.0</artifactId>
+			<version>${opentelemetry-logback-appender.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>gg.jte</groupId>
