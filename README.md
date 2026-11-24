@@ -1,82 +1,57 @@
-# Video 12: Calling GitHub
+# Video 13: Virtual threads and performance
 
-Refresh speaker profiles from GitHub with an HTTP interface client, and retry when GitHub fails.
+Run every request on a virtual thread with one setting, then make the GitHub refresh fast.
 
-**Start:** `12-start` · **Answer:** `12-end` · **Needs:** JDK 27 and Docker
+**Start:** `13-start` · **Answer:** `13-end` · **Needs:** JDK 27 and Docker
 
-Each step below is one commit on `12-end`. To copy a step, run its command from your clone.
+## 1. Run every request on a virtual thread
 
-## New in Spring Boot 4
+Add one setting to `application.yaml`:
 
-- HTTP interface clients need `spring-boot-starter-restclient`.
-- `@ImportHttpServices` registers a client, and `spring.http.serviceclient.*` configures it.
-- Retries are built into Spring Framework 7: `RetryTemplate` and `@Retryable`.
-
-## 1. Add the RestClient starter
-
-```bash
-git restore --source=origin/12-end~5 -- pom.xml
+```yaml
+spring:
+  threads:
+    virtual:
+      enabled: true
 ```
 
-Restart the app.
+Restart the app. Log in as `dvega` and click **Refresh one at a time**. Watch the thread name in the log.
 
-## 2. Add a fake GitHub inside the app
+Before:
 
-```bash
-git restore --source=origin/12-end~4 -- src
+```text
+WARN ... [nio-8080-exec-4] .w.s.m.a.ResponseStatusExceptionResolver : Resolved [...503...]
 ```
 
-```bash
-curl localhost:8080/fake-github/users/danvega
+After:
+
+```text
+WARN ... [mcat-handler-13] .w.s.m.a.ResponseStatusExceptionResolver : Resolved [...503...]
 ```
 
-## 3. Describe the GitHub API as an interface
+Tomcat stops using its pool of 200 threads. Each request gets its own virtual thread, named `tomcat-handler-13` and so on. The log cuts names to 15 characters.
 
-Type `src/main/java/dev/danvega/vegacon/github/GitHub.java`:
+But the refresh still takes about 23 seconds.
+
+## 2. Give each speaker its own virtual thread
+
+Spring runs each request on a virtual thread. Inside that request, `GitHubSync` still calls GitHub one speaker at a time. Virtual threads make waiting cheap, but they don't split up the work. That part is our code.
+
+The part to type, in `GitHubSync.refresh`:
 
 ```java
-@HttpExchange(accept = "application/vnd.github+json")
-public interface GitHub {
-
-    @GetExchange("/users/{username}")
-    GitHubUser user(@PathVariable String username);
-
+try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+    futures = onGitHub.stream().map(s -> executor.submit(() -> refresh(s, stats))).toList();
 }
 ```
 
-Then copy the rest of the step:
+Then copy the rest of the step. It adds a second button to the dashboard:
 
 ```bash
-git restore --source=origin/12-end~3 -- src
+git restore --source=origin/13-end -- src
 ```
 
-## 4. Refresh every speaker, one at a time
-
-```bash
-git restore --source=origin/12-end~2 -- src
-```
-
-Log in as `dvega` and click "Refresh one at a time". A few calls fail.
-
-## 5. Retry with RetryTemplate
-
-```bash
-git restore --source=origin/12-end~1 -- src
-```
-
-## 6. Swap it for @Retryable
-
-Type on `GitHubProfiles.fetch`:
-
-```java
-@Retryable(includes = HttpServerErrorException.class, maxRetries = 3, delay = 100, multiplier = 2)
-```
-
-Then copy the rest:
-
-```bash
-git restore --source=origin/12-end -- src
-```
+Click both buttons. One at a time takes about 23 seconds. With virtual threads, about 3.
 
 ## Check your work
 
@@ -84,14 +59,13 @@ git restore --source=origin/12-end -- src
 ./mvnw test
 ```
 
-All 50 tests pass. Run the refresh again: retries, and no failures.
+All 52 tests pass.
 
 ## Using a coding agent?
 
 ```text
-Add a GitHub client to this Spring Boot 4 app with spring-boot-starter-restclient. Use the
-existing FakeGitHubController at /fake-github. Write a GitHub HTTP interface with one
-@GetExchange for /users/{username}, registered with @ImportHttpServices. Add a "Refresh one at
-a time" button on the organizer dashboard, and retry 5xx errors 3 times with @Retryable.
-Make sure ./mvnw test passes.
+Make the GitHub refresh in this Spring Boot 4 app faster. Turn on
+spring.threads.virtual.enabled, then add a VIRTUAL_THREADS mode that runs each speaker on its
+own virtual thread, with at most 10 GitHub calls at once, and a second button on the
+dashboard. Make sure ./mvnw test passes.
 ```
