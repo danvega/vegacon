@@ -22,6 +22,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 import dev.danvega.vegacon.conference.Conference;
 import dev.danvega.vegacon.conference.ConferenceRepository;
+import dev.danvega.vegacon.schedule.CoSpeaker;
+import dev.danvega.vegacon.schedule.CoSpeakerRepository;
 import dev.danvega.vegacon.schedule.ScheduleBreak;
 import dev.danvega.vegacon.schedule.ScheduleBreakRepository;
 import dev.danvega.vegacon.schedule.Session;
@@ -55,9 +57,11 @@ class SampleDataLoader implements CommandLineRunner {
 
 	private final ScheduleBreakRepository breaks;
 
+	private final CoSpeakerRepository coSpeakers;
+
 	SampleDataLoader(JsonMapper jsonMapper, Validator validator, @Value("classpath:data/vegacon-2027.json") Resource file,
 			ConferenceRepository conferences, SpeakerRepository speakers, SubmissionRepository submissions,
-			SessionRepository sessions, ScheduleBreakRepository breaks) {
+			SessionRepository sessions, ScheduleBreakRepository breaks, CoSpeakerRepository coSpeakers) {
 		this.jsonMapper = jsonMapper;
 		this.validator = validator;
 		this.file = file;
@@ -66,6 +70,7 @@ class SampleDataLoader implements CommandLineRunner {
 		this.submissions = submissions;
 		this.sessions = sessions;
 		this.breaks = breaks;
+		this.coSpeakers = coSpeakers;
 	}
 
 	@Override
@@ -107,6 +112,20 @@ class SampleDataLoader implements CommandLineRunner {
 			}
 			Submission submission = submissions.save(new Submission(null, conference.requireId(), speaker.requireId(), t.title(),
 					t.description(), t.level(), t.format(), t.track(), t.status(), instant(t.submittedAt(), zone)));
+
+			// A co-speaker presents with the talk's owner
+			var additional = t.coSpeakers();
+			if (additional != null) {
+				for (String username : additional.stream().distinct().toList()) {
+					Speaker coSpeaker = byUsername.get(username);
+					if (coSpeaker == null) {
+						throw new IllegalStateException("Unknown co-speaker \"" + username + "\" on talk \"" + t.title() + "\"");
+					}
+					if (!coSpeaker.requireId().equals(speaker.requireId())) {
+						coSpeakers.save(new CoSpeaker(null, submission.requireId(), coSpeaker.requireId()));
+					}
+				}
+			}
 
 			// Accepted talks have a room and a time slot
 			var slot = t.session();

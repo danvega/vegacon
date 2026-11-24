@@ -9,6 +9,7 @@ import dev.danvega.vegacon.TestcontainersConfiguration;
 import dev.danvega.vegacon.conference.ConferenceRepository;
 import dev.danvega.vegacon.schedule.ScheduleBreakRepository;
 import dev.danvega.vegacon.schedule.SessionRepository;
+import dev.danvega.vegacon.schedule.CoSpeakerRepository;
 import dev.danvega.vegacon.speaker.SpeakerRepository;
 import dev.danvega.vegacon.submission.SubmissionRepository;
 import org.junit.jupiter.api.Test;
@@ -56,6 +57,9 @@ class SampleDataLoaderTests {
 	@Autowired
 	ScheduleBreakRepository breaks;
 
+	@Autowired
+	CoSpeakerRepository coSpeakers;
+
 	@Test
 	void loadsVegaCon2027OnStartup() {
 		var conference = conferences.findFirstByOrderByStartsOnDesc().orElseThrow();
@@ -91,7 +95,7 @@ class SampleDataLoaderTests {
 			.replaceFirst("\"title\": \"What's actually new in Spring Boot 4\"", "\"title\": \"\"");
 		Path file = Files.writeString(dir.resolve("vegacon-2027.json"), json);
 		var loader = new SampleDataLoader(jsonMapper, validator, new FileSystemResource(file), conferences, speakers,
-				submissions, sessions, breaks);
+				submissions, sessions, breaks, coSpeakers);
 
 		assertThatExceptionOfType(ConstraintViolationException.class).isThrownBy(loader::run)
 			.withMessageContaining("vegacon-2027.json has problems")
@@ -122,7 +126,7 @@ class SampleDataLoaderTests {
 			.replaceFirst("\"speaker\": \"jonas-devries\"", "\"speaker\": \"jonas-devris\"");
 		Path file = Files.writeString(dir.resolve("vegacon-2027.json"), json);
 		var typo = new SampleDataLoader(jsonMapper, validator, new FileSystemResource(file), conferences, speakers, submissions,
-				sessions, breaks);
+				sessions, breaks, coSpeakers);
 
 		assertThatIllegalStateException().isThrownBy(typo::run)
 			.withMessage("Talk \"What's actually new in Spring Boot 4\" names speaker "
