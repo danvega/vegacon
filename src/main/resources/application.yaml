@@ -64,6 +64,10 @@ vegacon:
       seats: 400
     - name: Erie
       seats: 250
+  # Every chat answer is a paid model call, and anyone can ask. These cap the cost.
+  ask:
+    per-visitor-per-hour: 5
+    per-day: 50
   # The fake GitHub answers slowly, and fails every 5th request with a 503
   fake-github:
     latency: 500ms
