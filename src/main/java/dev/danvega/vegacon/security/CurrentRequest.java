@@ -26,6 +26,13 @@ public final class CurrentRequest {
 		return authentication.getName();
 	}
 
+	/** The logged-in user for the nav, or null for an anonymous visitor. */
+	public static CurrentUser user() {
+		RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+		return attributes == null ? null
+				: (CurrentUser) attributes.getAttribute(CurrentUserInterceptor.ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
+	}
+
 	/** The CSRF token Spring Security expects on every POST. */
 	public static CsrfToken csrf() {
 		RequestAttributes attributes = RequestContextHolder.getRequestAttributes();

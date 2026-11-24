@@ -3,9 +3,10 @@
 @param String title
 @param String active = ""
 @param Content content
-!{var username = CurrentRequest.username();}
+<%-- Worked out once per request by CurrentUserInterceptor, so the nav is the same on every page --%>
+!{var user = CurrentRequest.user();}
 !{var account = @`
-    @if(username == null)
+    @if(user == null)
         <a href="/login" aria-current="${active.equals("login") ? "page" : null}">Log in</a>
     @else
         <form class="logout" method="post" action="/logout">
@@ -39,8 +40,14 @@
         </a>
         <nav class="nav-links" aria-label="Main">
             ${links}
+            @if(user != null)
+                <span class="me">
+                    <span class="avatar" aria-hidden="true">@if(user.avatarUrl() != null)<img src="${user.avatarUrl()}" alt="">@else${user.initials()}@endif</span>
+                    ${user.name()}
+                </span>
+            @endif
             ${account}
-            @if(username == null)
+            @if(user == null)
                 <a class="btn btn-dark btn-small" href="/tickets">Get a ticket</a>
             @endif
         </nav>
