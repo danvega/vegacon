@@ -68,6 +68,18 @@ class GitHubSyncTests {
 	}
 
 	@Test
+	void whenGitHubIsDownEverySpeakerKeepsTheirProfile() {
+		fakeGitHub.reset(Duration.ofMillis(10), 1);
+
+		SyncResult result = sync.refresh(Mode.VIRTUAL_THREADS);
+
+		// Each speaker gets the first try plus three retries
+		assertThat(result.retried()).isEqualTo(onGitHub * 3);
+		assertThat(result.failed()).isEqualTo(onGitHub);
+		assertThat(result.updated()).isZero();
+	}
+
+	@Test
 	void aChangedProfileIsSaved() {
 		Speaker maren = speakers.findByGithubUsername("maren-albrecht").orElseThrow();
 		speakers.save(new Speaker(maren.id(), maren.name(), maren.email(), maren.jobTitle(), maren.company(),
