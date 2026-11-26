@@ -11,6 +11,8 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.context.annotation.Bean;
+import org.springframework.data.jdbc.core.dialect.JdbcDialect;
+import org.springframework.data.jdbc.core.dialect.JdbcPostgresDialect;
 
 @SpringBootApplication
 @ConfigurationPropertiesScan
@@ -37,6 +39,12 @@ public class VegaconApplication {
 		}
 		long days = ChronoUnit.DAYS.between(LocalDate.now(real), today);
 		return Clock.offset(real, Duration.ofDays(days));
+	}
+
+	@Bean
+	JdbcDialect jdbcDialect() {
+		// AOT needs the SQL dialect at build time, before a database connection exists.
+		return JdbcPostgresDialect.INSTANCE;
 	}
 
 }

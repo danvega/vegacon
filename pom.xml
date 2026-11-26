@@ -204,4 +204,32 @@
 		</plugins>
 	</build>
 
+	<profiles>
+		<profile>
+			<!-- Generate Spring AOT code for a regular JVM; no native-image toolchain needed. -->
+			<id>aot</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.springframework.boot</groupId>
+						<artifactId>spring-boot-maven-plugin</artifactId>
+						<configuration>
+							<addResources>false</addResources>
+							<systemPropertyVariables>
+								<!-- AOT-generated classes need the same classloader as Spring. -->
+								<spring.devtools.restart.enabled>false</spring.devtools.restart.enabled>
+							</systemPropertyVariables>
+						</configuration>
+						<executions>
+							<execution>
+								<id>process-aot</id>
+								<goals><goal>process-aot</goal></goals>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
+
 </project>
