@@ -1,65 +1,105 @@
-# Video 16: Observability
+# Video 17: Spring Data AOT
 
-See traces, logs, and metrics for VegaCon in Grafana.
+Generate VegaCon's repository queries at build time, so they're code you can read and debug. Then start the app about 3 times faster with the JDK's AOT cache.
 
-**Start:** `16-start` · **Answer:** `16-end` · **Needs:** JDK 27 and Docker, and port 3000 free
+**Start:** `17-start` · **Answer:** `17-end` · **Needs:** JDK 27 and Docker
 
 ## New in Spring Boot 4
 
-- `spring-boot-starter-opentelemetry` brings traces, metrics, and logs over OTLP in one starter.
+- Spring Data AOT repositories write each repository query as Java source at build time.
 
-## 1. Copy the finished code
-
-There's nothing to type in this video. Copy it all:
+## 1. Add an AOT build
 
 ```bash
-git restore --source=origin/16-end -- pom.xml compose.yaml src
+git restore --source=origin/17-end -- pom.xml src
 ```
 
-Reload Maven and restart the app.
+This adds two things:
 
-## 2. The starter
+- An `aot` profile in `pom.xml` that runs Spring's AOT step on the regular JDK. No GraalVM needed.
+- A `JdbcDialect` bean in `VegaconApplication`. AOT runs at build time, before there's a database to ask, so we tell it we use Postgres.
 
-One dependency in `pom.xml`:
+Build the jar:
 
-```xml
-<dependency>
-    <groupId>org.springframework.boot</groupId>
-    <artifactId>spring-boot-starter-opentelemetry</artifactId>
-</dependency>
+```bash
+./mvnw -Paot clean package -DskipTests
 ```
 
-## 3. Grafana in Docker Compose
+## 2. Read the generated queries
 
-One service in `compose.yaml`:
+`SessionRepository` has one query, written as a method name:
 
-```yaml
-grafana-lgtm:
-  image: 'grafana/otel-lgtm:0.33.1'
-  ports:
-    - '3000:3000'
-    - '4317'
-    - '4318'
+```java
+List<Session> findByConferenceIdOrderByStartsAt(Long conferenceId);
 ```
 
-That container runs Grafana with Tempo (traces), Loki (logs), and Prometheus (metrics). Boot's Docker Compose support finds its OTLP ports, so there's no endpoint to set.
+Without AOT, Spring Data reads that name when the app starts and builds the query in memory. Now open `target/spring-aot/main/sources/dev/danvega/vegacon/schedule/SessionRepositoryImpl__AotRepository.java`:
 
-## 4. See it in Grafana
+```java
+public List<Session> findByConferenceIdOrderByStartsAt(Long conferenceId) {
+    Criteria criteria = Criteria.where("conferenceId").is(conferenceId);
+    StatementFactory.SelectionBuilder builder = getStatementFactory().select(Session.class)
+            .orderBy(Sort.by(Sort.Order.asc("startsAt"))).filter(criteria);
+    ...
+}
+```
 
-Open [localhost:3000](http://localhost:3000), then go to **Explore**.
+Each of the 10 queries in VegaCon's 6 repositories gets a method like this. It also shows up in stack traces. When this query fails, the trace without AOT ends in Spring Data:
 
-- **Tempo:** run a GitHub refresh as `dvega`. Its trace holds every GitHub call.
-- **Loki:** the app's logs, each with its trace ID.
-- **Prometheus:** query `vegacon_submissions_pending`, the talks that still need a decision.
+```text
+at org.springframework.data.jdbc.repository.query.PartTreeJdbcQuery.execute(PartTreeJdbcQuery.java:188)
+```
 
-## What else the code adds
+With AOT, it points at a line you can open:
 
-- `management.tracing.sampling.probability: 1.0` keeps every trace. Boot keeps 1 in 10 by default.
-- `ContextExecutorService.wrap(...)` in `GitHubSync` carries the trace into each virtual thread from video 13.
-- The OpenTelemetry Logback appender sends logs. Boot exports logs, but it doesn't collect them.
-- `SubmissionMetrics` adds the pending gauge and a `vegacon.submissions` counter.
-- `management.observations.enable.spring.security: false` drops a span for each security filter.
-- `spring.docker.compose.start.skip: never` makes Boot start Grafana even when Postgres is already running.
+```text
+at dev.danvega.vegacon.schedule.SessionRepositoryImpl__AotRepository.findByConferenceIdOrderByStartsAt(SessionRepositoryImpl__AotRepository.java:35)
+```
+
+## 3. Start faster
+
+Docker Compose support isn't in the jar, so point the jar at Postgres yourself:
+
+```bash
+docker compose up -d postgres
+```
+
+```bash
+export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:$(docker compose port postgres 5432 | sed 's/.*://')/vegacon SPRING_DATASOURCE_USERNAME=vegacon SPRING_DATASOURCE_PASSWORD=vegacon
+```
+
+Start the jar the normal way, and note the time in `Started VegaconApplication in ... seconds`. Stop it with Ctrl+C.
+
+```bash
+java -jar target/vegacon-0.0.1-SNAPSHOT.jar
+```
+
+Now build the JDK's AOT cache. The cache needs plain jars, so unpack the app first:
+
+```bash
+java -Djarmode=tools -jar target/vegacon-0.0.1-SNAPSHOT.jar extract --destination target/app
+```
+
+Do a training run. It starts the app with the code from step 1, stops once it's up, and saves what the JVM loaded to `app.aot`:
+
+```bash
+java -XX:AOTCacheOutput=target/app/app.aot -Dspring.aot.enabled=true -Dspring.context.exit=onRefresh -jar target/app/vegacon-0.0.1-SNAPSHOT.jar
+```
+
+Start from the cache:
+
+```bash
+java -XX:AOTCache=target/app/app.aot -Dspring.aot.enabled=true -jar target/app/vegacon-0.0.1-SNAPSHOT.jar
+```
+
+On an Apple silicon Mac with JDK 27:
+
+| Start | Started in |
+|---|---|
+| `java -jar` | 2.0 s |
+| Spring AOT (`-Dspring.aot.enabled=true`) | 1.7 s |
+| JDK AOT cache (`-XX:AOTCache`) | 0.9 s |
+| Both | 0.7 s |
 
 ## Check your work
 
@@ -71,13 +111,15 @@ All 90 tests pass.
 
 ## Good to know
 
-- The Logback appender's version has to match the OpenTelemetry version Boot manages. The comment in `pom.xml` says which. Move them together when you upgrade Boot.
+- Build the cache again after every new jar. The JDK won't use a cache that doesn't match the jar.
+- Telemetry doesn't reach Grafana when you run the jar, because Docker Compose support is off.
+- With the cache, Tomcat logs a warning that `ParallelWebappClassLoader` couldn't register as parallel capable. The app still works.
+- If IntelliJ can't build after an AOT build, run `./mvnw clean`, then Build → Rebuild Project.
 
 ## Using a coding agent?
 
 ```text
-Add observability to this Spring Boot 4 app: spring-boot-starter-opentelemetry, grafana/otel-lgtm
-in compose.yaml, every trace kept, the trace carried into GitHubSync's virtual threads, logs sent
-with the OpenTelemetry Logback appender, a vegacon.submissions counter, and no Spring Security
-spans. Make sure ./mvnw test passes.
+Add an "aot" Maven profile to this Spring Boot 4 app that runs process-aot on the regular JVM,
+so Spring Data generates the repository queries at build time. Then show me how to start the
+jar with a JDK AOT cache. Make sure ./mvnw test passes.
 ```
