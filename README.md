@@ -181,6 +181,8 @@ This branch, `main`, is the finished app. The course builds it from an empty sta
 
 The finished app runs on port 8090, so you can keep it open while your own course app runs on 8080.
 
+The slides from the videos are in [slides/spring-boot-4-crash-course.pdf](slides/spring-boot-4-crash-course.pdf).
+
 ## Going further
 
 These are optional lessons that build on the regular app.
